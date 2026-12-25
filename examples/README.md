@@ -6,7 +6,7 @@ with `PYTHONPATH=src python3 -m rebillgraph`.
 
 ## Claude Code token usage example
 
-* `claude-code-style.jsonl`: nested message and tool result blocks.
+* `claude-code-style.jsonl`: synthetic nested message and tool result blocks.
 * Guide: [Claude Code token usage](../docs/claude-code-token-usage.md).
 
     rebill doctor examples/claude-code-style.jsonl
@@ -14,7 +14,7 @@ with `PYTHONPATH=src python3 -m rebillgraph`.
 
 ## Codex token usage example
 
-* `codex-style.jsonl`: response item, function call output and token count records.
+* `codex-style.jsonl`: synthetic response item, function call output and token count records.
 * Guide: [Codex token usage](../docs/codex-token-usage.md).
 
     rebill doctor examples/codex-style.jsonl
@@ -30,8 +30,8 @@ with `PYTHONPATH=src python3 -m rebillgraph`.
 
 ## Generic repeated context and compaction example
 
-* `synthetic-transcript.jsonl`: generic JSONL with repeats, compaction and usage.
-* `synthetic-transcript-after.jsonl`: after transcript for compare verdict proof.
+* `synthetic-transcript.jsonl`: synthetic generic JSONL with repeats, compaction and usage.
+* `synthetic-transcript-after.jsonl`: synthetic after transcript for compare verdict proof.
 * `suppression.example.json`: hashed suppression config for the synthetic system segment. Hashes only, never raw text.
 
     rebill profile examples/synthetic-transcript.jsonl
@@ -39,14 +39,14 @@ with `PYTHONPATH=src python3 -m rebillgraph`.
 
 ## Other transcript shapes and integrations
 
-* `openai-messages.json`: messages array with a tool call and tool outputs.
-* `anthropic-messages.json`: system text, tool use and tool result blocks.
-* `plain-text-log.txt`: role prefix fallback with clear limits.
+* `openai-messages.json`: synthetic messages array with a tool call and tool outputs.
+* `anthropic-messages.json`: synthetic system text, tool use and tool result blocks.
+* `plain-text-log.txt`: synthetic role prefix fallback with clear limits.
 * `price-config.example.json`: zero placeholder pricing config. Replace price, currency, source and date with verified values before use.
-* `github-actions.example.yml`: CI budget check example.
-* `pre-commit-config.example.yaml`: local pre-commit example.
-* `library_api.py`: Python library API example.
-* `tokenizer_counter.py`: user supplied local tokenizer command example.
+* `github-actions.example.yml`: synthetic CI budget check workflow example targeting `examples/synthetic-transcript.jsonl`.
+* `pre-commit-config.example.yaml`: synthetic local pre-commit hook example targeting `examples/synthetic-transcript.jsonl`.
+* `library_api.py`: synthetic Python library API example running profile, doctor, compare and schema validation.
+* `tokenizer_counter.py`: placeholder local tokenizer command example (word counter for interface proof only, not a provider tokenizer).
 
 See the [documentation index](../docs/README.md), [FAQ](../docs/faq.md) and
 [comparison](../docs/comparison.md) for limits before using an example shape as
