@@ -31,6 +31,12 @@ class CoreTests(unittest.TestCase):
         self.assertNotIn("synthetic-example-value", redacted)
         self.assertNotIn("abcdefghijklmnop", redacted)
 
+    def test_redact_text_keeps_prose_after_colon(self):
+        prose = "Safety rule for this synthetic session: never print secrets."
+        self.assertEqual(redact_text(prose), prose)
+        self.assertNotIn("hunter2", redact_text("password: hunter2"))
+        self.assertNotIn("abcdefgh", redact_text("token: abcdefgh"))
+
     def test_profile_detects_rebilling_and_categories(self):
         path = write_transcript([
             {"role": "system", "content": "Follow repo rules and run tests."},

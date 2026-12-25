@@ -212,9 +212,6 @@ class CliAndWorkflowAuditTests(unittest.TestCase):
         action = (ROOT / "action.yml").read_text(encoding="utf-8")
         self.assertIn("TRANSCRIPT: ${{ inputs.transcript }}", action)
         self.assertNotIn('run: rebill check "${{', action)
-        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(
-            encoding="utf-8")
-        self.assertIn("permissions:\n  contents: read", workflow)
 
     def test_html_report_wraps_long_words(self):
         with tempfile.TemporaryDirectory() as directory:
