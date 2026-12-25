@@ -2,7 +2,7 @@
 
 **See what your coding agent keeps paying to reread.**
 
-RebillGraph is a free, local first profiler that maps repeated context, tool output rebilling, system prefix repetition, near duplicate segments and compaction markers in coding agent transcripts, without uploading prompts or code.
+RebillGraph is a free, local first coding agent token usage profiler for Claude Code, Codex, Cursor and generic JSONL transcripts. It maps repeated context, tool output rebilling, system prefix repetition, near duplicate segments, prompt cache evidence and compaction markers, so you can see where your context window and token budget actually go, without uploading prompts or code.
 
 ![Status alpha](https://img.shields.io/badge/status-alpha-orange)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
@@ -11,13 +11,37 @@ RebillGraph is a free, local first profiler that maps repeated context, tool out
 
 Status: alpha version 0.9.0. No savings guarantee. Repeated context is evidence to inspect, not automatic proof of waste.
 
-## Try it in under 60 seconds from a checkout
+## Try it in 30 seconds
 
+Distributed through GitHub only. Install straight from GitHub, Python 3.10 or newer:
+
+    python3 -m pip install "git+https://github.com/chakri52/Rebill-Graph.git"
+    rebill version
+
+Then profile a transcript you already have. Nothing is uploaded:
+
+    rebill profile path/to/your-transcript.jsonl
+    rebill doctor path/to/your-transcript.jsonl
+
+No transcript handy? Clone and run the synthetic example, no install needed:
+
+    git clone https://github.com/chakri52/Rebill-Graph.git
+    cd Rebill-Graph
     PYTHONPATH=src python3 -m rebillgraph profile examples/synthetic-transcript.jsonl
-    PYTHONPATH=src python3 -m rebillgraph doctor examples/synthetic-transcript.jsonl
-    PYTHONPATH=src python3 -m rebillgraph compare examples/synthetic-transcript.jsonl examples/synthetic-transcript-after.jsonl
 
-Synthetic example only. Timed results are in [BENCHMARKS.md](https://github.com/chakri52/Rebill-Graph/blob/main/BENCHMARKS.md). Start with the [FAQ](https://github.com/chakri52/Rebill-Graph/blob/main/docs/faq.md), [comparison](https://github.com/chakri52/Rebill-Graph/blob/main/docs/comparison.md) and [token accounting](https://github.com/chakri52/Rebill-Graph/blob/main/docs/token-accounting.md) pages for limits.
+You should see category totals, repeated segments with rebilled estimated tokens, compaction markers and evidence based recommendations. Example output is below. Timed results are in [BENCHMARKS.md](https://github.com/chakri52/Rebill-Graph/blob/main/BENCHMARKS.md). Start with the [FAQ](https://github.com/chakri52/Rebill-Graph/blob/main/docs/faq.md), [comparison](https://github.com/chakri52/Rebill-Graph/blob/main/docs/comparison.md) and [token accounting](https://github.com/chakri52/Rebill-Graph/blob/main/docs/token-accounting.md) pages for limits.
+
+## Who it is for
+
+* You use Claude Code, Codex, Cursor or another coding agent and your quota or bill feels higher than the visible work explains.
+* You maintain agent instructions, skills or MCP tools and want evidence about what they cost per turn.
+* You want a local CI budget check on a synthetic or consented transcript fixture.
+
+Not for you if you want a hosted dashboard, exact provider billing, or automatic prompt rewriting. RebillGraph shows evidence. You decide the change, then compare before and after.
+
+## Feedback wanted
+
+This alpha needs real world transcript shapes, not real transcripts. If a format breaks or a category misleads, open an issue with a minimal synthetic sample: [github.com/chakri52/Rebill-Graph/issues](https://github.com/chakri52/Rebill-Graph/issues). Never post real transcripts, secrets or private code. A star helps other developers find the project, and honest issue reports help more.
 
 ## Why RebillGraph
 
@@ -62,9 +86,9 @@ Core is free forever. No account. No network calls. No telemetry. No prompt uplo
 
 ## How it works
 
-![RebillGraph architecture diagram: transcript file through adapters, segment graph and analysis to local reports, with no network](https://github.com/chakri52/Rebill-Graph/blob/main/docs/assets/architecture.svg)
+![RebillGraph architecture diagram: transcript file through adapters, segment graph and analysis to local reports, with no network](https://raw.githubusercontent.com/chakri52/Rebill-Graph/main/docs/assets/architecture.svg)
 
-![Bar chart of rebilled tokens in a 20,000 turn synthetic transcript, with duplicate instruction, skill and MCP signals](https://github.com/chakri52/Rebill-Graph/blob/main/docs/assets/large-context-proof.svg)
+![Bar chart of rebilled tokens in a 20,000 turn synthetic transcript, with duplicate instruction, skill and MCP signals](https://raw.githubusercontent.com/chakri52/Rebill-Graph/main/docs/assets/large-context-proof.svg)
 
 
 ```mermaid
@@ -84,7 +108,19 @@ Method details are in [docs/method.md](https://github.com/chakri52/Rebill-Graph/
 
 ## Installation
 
-Install from a local checkout:
+Install from GitHub, the only distribution channel:
+
+    python3 -m pip install "git+https://github.com/chakri52/Rebill-Graph.git"
+
+That provides both `rebill` and `rebillgraph` commands. Prefer an isolated tool install with pipx:
+
+    pipx install "git+https://github.com/chakri52/Rebill-Graph.git"
+
+Pin the alpha tag for reproducibility:
+
+    python3 -m pip install "git+https://github.com/chakri52/Rebill-Graph.git@v0.9.0-alpha"
+
+Or install from a local checkout:
 
     git clone https://github.com/chakri52/Rebill-Graph.git
     cd Rebill-Graph
@@ -94,7 +130,7 @@ Without installing:
 
     PYTHONPATH=src python3 -m rebillgraph help
 
-After public release, installation from GitHub will be documented here. Do not assume a PyPI package exists until a release announces it.
+There is no PyPI package, by design. If `pip install rebillgraph` ever resolves, it is not this project. Upgrade by rerunning the GitHub install command. Uninstall with `python3 -m pip uninstall rebillgraph` or `pipx uninstall rebillgraph`.
 
 ## Quickstart
 
@@ -209,7 +245,7 @@ Transcripts can contain private code, secrets and personal data. RebillGraph rea
 * Token counts are estimates unless reported usage is present.
 * Repeated context is not automatically waste. Safety instructions and system prefixes may repeat by design.
 * Counterfactuals are scenario arithmetic, not controlled experiment results.
-* No PyPI publication yet.
+* GitHub only distribution, no PyPI package.
 
 ## Roadmap
 

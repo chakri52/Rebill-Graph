@@ -1,0 +1,41 @@
+name: Alpha feedback
+description: Tell the maintainer what worked, what confused you, or which transcript shape is missing
+title: "Feedback: "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: Synthetic examples only. Never attach real transcripts, secrets or private code. Describe the shape, not the content.
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Coding agent or transcript shape
+      options:
+        - Claude Code style
+        - Codex style
+        - Cursor style
+        - Generic JSONL
+        - OpenAI or Anthropic messages JSON
+        - Plain text log
+        - Other shape
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What did you try?
+      description: Command run and version output from rebill version
+    validations:
+      required: true
+  - type: textarea
+    id: learned
+    attributes:
+      label: What did the report show, and was it useful?
+      description: Which finding would you act on, and which felt misleading?
+    validations:
+      required: true
+  - type: textarea
+    id: missing
+    attributes:
+      label: What is missing?
+      description: Format support, clearer output, install friction, or anything else

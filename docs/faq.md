@@ -75,11 +75,13 @@ messages array JSON and a limited plain text fallback. See
 
 ## How do I install it?
 
-PyPI publication has not happened yet. Install from a
-local checkout with access, or run without installing from the checkout.
-After public release, installation instructions will be updated and verified
-against the exact release. Do not assume a PyPI package exists until a
-release announces it.
+RebillGraph is distributed through GitHub only, no PyPI package. Install from GitHub:
+
+    python3 -m pip install "git+https://github.com/chakri52/Rebill-Graph.git"
+
+With pipx: `pipx install "git+https://github.com/chakri52/Rebill-Graph.git"`.
+Or run without installing from a checkout. If `pip install rebillgraph`
+ever resolves, it is not this project.
 
 ## How do I integrate it?
 
@@ -98,6 +100,6 @@ from a user supplied config with price, currency, source and date.
 
 ## How does it compare with alternatives?
 
-See [comparison.md](comparison.md). It compares approaches, not named
-products with a head to head benchmark, because no shared corpus benchmark
-has been run yet.
+See [comparison.md](comparison.md) for an honest approach comparison,
+including where usage and cost dashboards are stronger and where segment
+level rebill evidence is the difference.
