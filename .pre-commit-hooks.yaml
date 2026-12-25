@@ -1,0 +1,10 @@
+# Pre-commit hook definition for RebillGraph.
+# Downstream users supply a synthetic or consented transcript path and a
+# budget in args. Never commit real transcripts.
+- id: rebillgraph-budget
+  name: RebillGraph rebilled share budget
+  description: Fail when rebilled estimated context share exceeds the supplied budget.
+  entry: rebill check
+  language: python
+  pass_filenames: false
+  always_run: true

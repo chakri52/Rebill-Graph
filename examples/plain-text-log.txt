@@ -1,0 +1,5 @@
+System: Follow repository rules and run tests before claiming success.
+User: Fix the parser.
+Tool: Parser failed at line forty two. Expected IDENT, received NUMBER.
+Tool: Parser failed at line forty two. Expected IDENT, received NUMBER.
+Assistant: I will patch the token branch and rerun the suite.

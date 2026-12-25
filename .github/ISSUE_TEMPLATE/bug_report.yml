@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a bug with a synthetic example only
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Never attach real transcripts, secrets or private code. Use a minimal synthetic JSONL sample.
+  - type: textarea
+    id: command
+    attributes:
+      label: Command run
+      description: Exact command and version output
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal synthetic JSONL sample
+      description: Synthetic data only, no secrets, no private code
+    validations:
+      required: true

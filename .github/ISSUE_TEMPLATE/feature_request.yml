@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement with evidence
+title: "Feature: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who has this problem and how often, with evidence if available
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Smallest useful version, input format and expected output
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Privacy and measurement notes
+      description: Confirm local only design and how success would be measured honestly
+    validations:
+      required: true

@@ -1,0 +1,50 @@
+$ rebill profile examples/synthetic-transcript.jsonl
+RebillGraph alpha profile: synthetic-transcript.jsonl
+Turns: 10  Skipped lines: 0  Unique segments: 8
+Total estimated tokens: 254 (estimate: ceil(chars / 4) per segment, unless reported usage is present below)
+Reported usage from transcript (1 turns): input_tokens=1200, output_tokens=80, total_tokens=1280
+Billing buckets from reported usage: uncached input 1200, cache read None, cache write None, total input 1200, output 80, reasoning None
+Billing warning: Reported usage covers 1 of 10 turns, so billing totals are partial.
+Billing warning: No cache read or cache write counters were reported, so cache billing cannot be separated from uncached input.
+
+By category:
+  system_prefix: 2 segments, 68 estimated tokens, 26.8% of estimated total
+  user: 2 segments, 41 estimated tokens, 16.1% of estimated total
+  assistant: 2 segments, 43 estimated tokens, 16.9% of estimated total
+  tool_output: 3 segments, 78 estimated tokens, 30.7% of estimated total
+  compaction: 1 segments, 24 estimated tokens, 9.4% of estimated total
+Compaction markers at turns: 7
+
+Rebilled repeated context: 2 repeated segments, 64 estimated tokens, 25.2% of estimated total
+Top repeated segments:
+  [adf3da4a89caa638] system_prefix, 2 occurrences, first turn 1, 34 rebilled estimated tokens
+    You are a coding agent. Follow the repository instructions, run tests before claiming success, and keep changes small and reviewable.
+  [0a9acc5b2a0af812] tool_output, 2 occurrences, first turn 3, 30 rebilled estimated tokens
+    Test output: parser_test failed at line 42. Expected token IDENT, received token NUMBER. Stack trace saved to build log.
+
+Counterfactual estimate, not a savings guarantee:
+  Tool output digest keeping 20% of repeated tool tokens could avoid about 24 estimated tokens
+  Prefix caching at 90% discount could discount about 31 repeated prefix estimated tokens
+
+Token estimate confidence: high (100). reported usage is present for 1 of 10 turns and stays separate
+
+Recommendations, evidence based:
+  [high] Digest repeated tool output: Keep a short digest of repeated logs and test output in context, and fetch full output only when needed. Compare before and after with rebill compare.
+    Evidence: tool_output_rebilled_share=0.1181, threshold 0.05. Caution: Scenario arithmetic only. Keep error lines and identifiers needed for the task.
+  [medium] Set a rebilled share budget: Add a CI budget check on a representative transcript so context growth is visible in review.
+    Evidence: rebilled_share=0.252, threshold 0.2. Caution: Use a representative transcript. A budget on one session can mislead.
+  [medium] Cache or trim the repeated system prefix: Check provider prompt caching for the stable prefix first. Trim only instructions that are duplicated elsewhere.
+    Evidence: system_prefix_rebilled_share=0.1339, threshold 0.05. Caution: Safety instructions may repeat by design. Do not remove them for token savings alone.
+
+Harness pack: generic
+  [medium] Cache or trim the repeated prefix: Check provider prompt caching for the stable prefix. Trim only instructions duplicated elsewhere.
+    Evidence: system_prefix_rebilled_share=0.1339, threshold 0.05. Verify: Apply one pack action, rerun the same task, then run rebill compare and check the verdict and reasons.
+  [high] Digest repeated tool output: Keep a short digest of repeated logs in context and fetch full output only when needed.
+    Evidence: tool_output_rebilled_share=0.1181, threshold 0.05. Verify: Apply one pack action, rerun the same task, then run rebill compare and check the verdict and reasons.
+
+Attribution analysis, heuristic evidence to inspect:
+  Duplicate instruction segments: 1, 34 rebilled estimated tokens
+  Compaction efficiency signal: 1 events, reread share 0.0% of estimated total
+
+Privacy: local only, no network, no telemetry, previews redacted and truncated
+Limits: token counts are estimates unless reported usage is present. Repeated does not always mean waste.

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: RebillGraph
+message: If you use RebillGraph, please cite it using this metadata.
+type: software
+authors:
+  - family-names: Jakkula
+    given-names: Chakridhar
+version: 0.8.0
+date-released: 2026-12-25
+license: MIT
+repository-code: https://github.com/chakri52/Rebill-Graph
+abstract: Local profiler that maps coding agent context rebilling, compaction markers and harness waste from JSONL transcripts.
+keywords:
+  - ai agents
+  - coding agents
+  - context
+  - profiler
+  - open source

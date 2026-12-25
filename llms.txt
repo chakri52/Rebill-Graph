@@ -1,0 +1,41 @@
+# RebillGraph
+
+> See what your coding agent keeps paying to reread. RebillGraph is a free, local first profiler that maps repeated context, tool output rebilling, system prefix repetition, near duplicate segments and compaction markers in coding agent transcripts, without uploading prompts or code.
+
+Status: alpha version 0.9.0. No savings guarantee. Repeated context is evidence to inspect, not automatic proof of waste. Token counts are estimates unless the transcript carries reported usage, or the user supplies separate counts.
+
+## Core facts
+
+- Licence: MIT. Core is free.
+- Privacy: local only. No account, no network calls in the core, no telemetry, no prompt upload. Segment previews are redacted and truncated, and exports still need review before sharing.
+- Inputs: generic JSONL, Claude Code style, Codex style, Cursor style, OpenAI messages array JSON, Anthropic messages array JSON and a limited plain text fallback.
+- Outputs: human report, JSON report, text flame tree, accessible standalone HTML, SARIF and GitHub Actions annotations for budget checks, and compare output with a verdict.
+- Method: paragraph segmentation, normalised SHA 256 exact repeat hashing, token set Jaccard near duplicate grouping at a stated threshold, category totals, compaction reread signal, counterfactual scenario arithmetic and evidence based recommendations.
+- Token estimate: ceil(chars / 4) per segment, labelled as an estimate, with a heuristic confidence level. Reported usage and user supplied counts stay separate.
+- Pricing: only from a user supplied price config with price, currency, source and date. No provider pricing database.
+
+## Documentation
+
+- [README](README.md): installation, quickstart, commands, example output and limitations.
+- [Frequently asked questions](docs/faq.md): who it is for, cost, privacy, accuracy and limits.
+- [Comparison](docs/comparison.md): how this differs from usage dashboards, generic tracing and manual search. No head to head benchmark is claimed yet.
+- [Method](docs/method.md): normalisation, segmentation, near duplicates, counterfactuals and interpretation.
+- [Input formats](docs/input-format.md): supported transcript shapes.
+- [Integrations](docs/integrations.md): library API, pre-commit, GitHub Actions, JSON schemas and local tokenizer command.
+- [Integration tutorials](docs/integration-tutorials.md): step by step local, CI and downstream examples.
+- [Benchmarks](BENCHMARKS.md): reproducible synthetic benchmark and proof corpus results.
+- [Roadmap](ROADMAP.md): current alpha and planned work.
+
+## Machine readable metadata
+
+- [Profile JSON schema](schemas/profile-0.8.schema.json)
+- [Compare JSON schema](schemas/compare-0.8.schema.json)
+- [CodeMeta metadata](codemeta.json)
+- [Citation metadata](CITATION.cff)
+
+## Limitations
+
+- Alpha software. No PyPI package has been published yet.
+- Near duplicate grouping is lexical, not semantic understanding.
+- Counterfactuals are scenario estimates, not measured savings.
+- A user supplied tokenizer command runs locally only when explicitly requested and is outside RebillGraph control.

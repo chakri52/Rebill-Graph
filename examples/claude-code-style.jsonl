@@ -1,0 +1,2 @@
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Fix the synthetic parser test."},{"type":"tool_result","content":"Synthetic test output: parser failed at line 42."}]}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Patch applied to the synthetic parser."}],"usage":{"input_tokens":300,"output_tokens":40,"total_tokens":340}}}

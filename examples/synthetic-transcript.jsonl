@@ -1,0 +1,10 @@
+{"role": "system", "content": "You are a coding agent. Follow the repository instructions, run tests before claiming success, and keep changes small and reviewable."}
+{"role": "user", "content": "Fix the failing parser test and explain the root cause."}
+{"role": "tool", "content": "Test output: parser_test failed at line 42. Expected token IDENT, received token NUMBER. Stack trace saved to build log."}
+{"role": "assistant", "content": "The lexer is classifying identifiers that start with a digit as numbers. I will tighten the identifier rule and rerun the parser test."}
+{"role": "system", "content": "You are a coding agent. Follow the repository instructions, run tests before claiming success, and keep changes small and reviewable."}
+{"role": "tool", "content": "Test output: parser_test failed at line 42. Expected token IDENT, received token NUMBER. Stack trace saved to build log."}
+{"role": "compaction", "content": "Compaction summary: parser bug isolated to lexer identifier rule. Next step is patch and rerun."}
+{"role": "user", "content": "Continue. My contact is dev@example.com and api_key=synthetic-example-value should never appear in exports."}
+{"role": "tool", "content": "Test output: parser_test passed. All 128 tests passed in 4.2 seconds."}
+{"role": "assistant", "content": "Patch applied and parser tests pass.", "usage": {"input_tokens": 1200, "output_tokens": 80, "total_tokens": 1280}}

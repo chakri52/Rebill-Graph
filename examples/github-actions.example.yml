@@ -1,0 +1,15 @@
+# Example for downstream repositories. Do not upload real transcripts.
+name: RebillGraph budget
+on: [pull_request]
+jobs:
+  rebillgraph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install RebillGraph from checkout
+        run: python -m pip install .
+      - name: Check synthetic transcript budget
+        run: rebill check examples/synthetic-transcript.jsonl max-rebilled-share=0.30 format=annotations

@@ -1,0 +1,5 @@
+{"composerId":"synthetic-composer","bubbles":[
+{"bubbleId":"b1","type":"human","text":"Fix the parser and run the tests."},
+{"bubbleId":"b2","type":"ai","text":"Inspecting the parser now.","toolResults":[{"output":"Parser failed at line forty two. Expected IDENT, received NUMBER."}]},
+{"bubbleId":"b3","type":"ai","text":"The same failure is still present.","toolResults":[{"output":"Parser failed at line forty two. Expected IDENT, received NUMBER."}]}
+]}

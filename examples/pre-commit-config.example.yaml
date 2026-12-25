@@ -1,0 +1,9 @@
+# Example only. Use synthetic transcript fixtures, never real transcripts.
+repos:
+  - repo: local
+    hooks:
+      - id: rebillgraph-budget
+        name: RebillGraph rebilled share budget
+        entry: rebill check examples/synthetic-transcript.jsonl max-rebilled-share=0.30
+        language: system
+        pass_filenames: false

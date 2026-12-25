@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/chakri52/Rebill-Graph/schemas/doctor-0.9.schema.json",
+  "title": "RebillGraph doctor output 0.9",
+  "description": "Alpha diagnostic output for profile trustworthiness.",
+  "$defs": {
+    "nonnegative_integer": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "metric": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "threshold": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric",
+        "value",
+        "threshold"
+      ],
+      "additionalProperties": false
+    },
+    "recommendation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "estimated_tokens_addressable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "caution": {
+          "type": "string"
+        },
+        "verify": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "priority",
+        "title",
+        "action",
+        "evidence",
+        "estimated_tokens_addressable",
+        "caution",
+        "verify"
+      ],
+      "additionalProperties": false
+    },
+    "harness_item": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "harness": {
+          "enum": [
+            "generic",
+            "claude-code",
+            "codex",
+            "cursor"
+          ]
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "estimated_tokens_addressable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "caution": {
+          "type": "string"
+        },
+        "verify": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "harness",
+        "priority",
+        "title",
+        "action",
+        "evidence",
+        "estimated_tokens_addressable",
+        "caution",
+        "verify"
+      ],
+      "additionalProperties": false
+    },
+    "delta": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "number"
+        },
+        "after": {
+          "type": "number"
+        },
+        "delta": {
+          "type": "number"
+        },
+        "delta_percent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "before",
+        "after",
+        "delta",
+        "delta_percent"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "tool": {
+      "const": "RebillGraph"
+    },
+    "version": {
+      "type": "string"
+    },
+    "alpha": {
+      "type": "boolean"
+    },
+    "source": {
+      "type": "string"
+    },
+    "input_format": {
+      "type": "string"
+    },
+    "verdict": {
+      "enum": [
+        "ready",
+        "ready_with_warnings",
+        "not_ready"
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "warn",
+              "fail"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "title",
+          "detail",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "next_actions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "privacy": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "tool",
+    "version",
+    "alpha",
+    "source",
+    "input_format",
+    "verdict",
+    "checks",
+    "summary",
+    "next_actions",
+    "privacy",
+    "label"
+  ],
+  "additionalProperties": false
+}

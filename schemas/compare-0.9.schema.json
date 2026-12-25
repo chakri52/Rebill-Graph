@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/chakri52/Rebill-Graph/schemas/compare-0.9.schema.json",
+  "title": "RebillGraph compare output 0.9",
+  "description": "Alpha compare output. Deltas use estimated tokens. Different tasks are not a controlled experiment.",
+  "$defs": {
+    "nonnegative_integer": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "metric": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "threshold": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric",
+        "value",
+        "threshold"
+      ],
+      "additionalProperties": false
+    },
+    "recommendation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "estimated_tokens_addressable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "caution": {
+          "type": "string"
+        },
+        "verify": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "priority",
+        "title",
+        "action",
+        "evidence",
+        "estimated_tokens_addressable",
+        "caution",
+        "verify"
+      ],
+      "additionalProperties": false
+    },
+    "harness_item": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "harness": {
+          "enum": [
+            "generic",
+            "claude-code",
+            "codex",
+            "cursor"
+          ]
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "estimated_tokens_addressable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "caution": {
+          "type": "string"
+        },
+        "verify": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "harness",
+        "priority",
+        "title",
+        "action",
+        "evidence",
+        "estimated_tokens_addressable",
+        "caution",
+        "verify"
+      ],
+      "additionalProperties": false
+    },
+    "delta": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "number"
+        },
+        "after": {
+          "type": "number"
+        },
+        "delta": {
+          "type": "number"
+        },
+        "delta_percent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "before",
+        "after",
+        "delta",
+        "delta_percent"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "tool": {
+      "const": "RebillGraph"
+    },
+    "version": {
+      "type": "string"
+    },
+    "alpha": {
+      "type": "boolean"
+    },
+    "before_source": {
+      "type": "string"
+    },
+    "after_source": {
+      "type": "string"
+    },
+    "turns": {
+      "$ref": "#/$defs/delta"
+    },
+    "unique_segments": {
+      "$ref": "#/$defs/delta"
+    },
+    "total_estimated_tokens": {
+      "$ref": "#/$defs/delta"
+    },
+    "rebilled_estimated_tokens": {
+      "$ref": "#/$defs/delta"
+    },
+    "rebilled_share": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "after": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "delta_points": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "before",
+        "after",
+        "delta_points"
+      ],
+      "additionalProperties": false
+    },
+    "repeated_segments": {
+      "$ref": "#/$defs/delta"
+    },
+    "categories": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "estimated_tokens": {
+            "$ref": "#/$defs/delta"
+          },
+          "share_before": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "share_after": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "share_delta_points": {
+            "type": "number"
+          },
+          "segments": {
+            "$ref": "#/$defs/delta"
+          }
+        },
+        "required": [
+          "estimated_tokens",
+          "share_before",
+          "share_after",
+          "share_delta_points",
+          "segments"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "compaction": {
+      "type": "object",
+      "properties": {
+        "markers": {
+          "$ref": "#/$defs/delta"
+        },
+        "turns_before": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "turns_after": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "reread_estimated_tokens": {
+          "$ref": "#/$defs/delta"
+        }
+      },
+      "required": [
+        "markers",
+        "turns_before",
+        "turns_after",
+        "reread_estimated_tokens"
+      ],
+      "additionalProperties": false
+    },
+    "near_duplicate_groups": {
+      "$ref": "#/$defs/delta"
+    },
+    "skipped_lines": {
+      "$ref": "#/$defs/delta"
+    },
+    "recommendations_after": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/recommendation"
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "improved",
+            "worse",
+            "mixed",
+            "inconclusive"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reasons",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "label": {
+      "type": "string"
+    },
+    "privacy": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "tool",
+    "version",
+    "alpha",
+    "before_source",
+    "after_source",
+    "turns",
+    "unique_segments",
+    "total_estimated_tokens",
+    "rebilled_estimated_tokens",
+    "rebilled_share",
+    "repeated_segments",
+    "categories",
+    "compaction",
+    "near_duplicate_groups",
+    "skipped_lines",
+    "recommendations_after",
+    "verdict",
+    "label",
+    "privacy"
+  ],
+  "additionalProperties": false
+}
