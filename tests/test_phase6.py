@@ -138,7 +138,8 @@ class IntegrationAssetTests(unittest.TestCase):
         self.assertIn("entry: rebill check", hooks)
         action = (ROOT / "action.yml").read_text()
         self.assertIn("max-rebilled-share", action)
-        self.assertIn("rebill check", action)
+        self.assertIn("python -m rebillgraph check", action)
+        self.assertNotIn("pip install", action)
         out = io.StringIO()
         with redirect_stdout(out):
             code = main(["check", str(EXAMPLE), "max-rebilled-share=0.30",

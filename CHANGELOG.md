@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Security gate fixes: the GitHub Action now runs from its checkout
+  without installing any package, the benchmark and tokenizer example
+  confine command line paths to the working directory, and plain text
+  role parsing is linear instead of a backtracking pattern.
 * Shareable Markdown profile summary with aggregate counts, category
   totals and recommendation titles only. Source paths, segment previews,
   file names and hashes are omitted so users can review and paste it into

@@ -212,6 +212,7 @@ class CliAndWorkflowAuditTests(unittest.TestCase):
         action = (ROOT / "action.yml").read_text(encoding="utf-8")
         self.assertIn("TRANSCRIPT: ${{ inputs.transcript }}", action)
         self.assertNotIn('run: rebill check "${{', action)
+        self.assertNotIn("pip install", action)
 
     def test_html_report_wraps_long_words(self):
         with tempfile.TemporaryDirectory() as directory:

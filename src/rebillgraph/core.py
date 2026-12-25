@@ -798,10 +798,13 @@ def load_input(path):
         text="\n".join(buffer).strip()
         if text: turns.append({"role":current_role,"text":text})
     for line in raw.splitlines():
-        match=re.match(r"\s*(system|developer|user|human|assistant|ai|tool|function)\s*:\s*(.*)$",line,re.I)
-        if match:
-            flush();buffer=[];current_role=role_map[match.group(1).lower()]
-            if match.group(2): buffer.append(match.group(2))
+        # Linear role prefix parse, no regex: a backtracking pattern
+        # here could stall on long crafted plain text lines.
+        head,sep,rest=line.lstrip().partition(":")
+        role=head.strip().lower()
+        if sep and role in role_map:
+            flush();buffer=[];current_role=role_map[role]
+            if rest.strip(): buffer.append(rest.strip())
         else: buffer.append(line)
     flush()
     return turns,0,"plain_text_fallback"

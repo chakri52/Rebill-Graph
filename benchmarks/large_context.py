@@ -6,10 +6,14 @@ against the constructed ground truth. Synthetic data only. Results prove
 parser and accounting behaviour on this corpus, not real user savings.
 
 Usage: python3 benchmarks/large_context.py [turns] [output.json]
+
+The optional output path must stay inside the current working directory,
+so a crafted path cannot make the benchmark write elsewhere on disk.
 """
 
 import json
 import math
+import os
 import resource
 import sys
 import tempfile
@@ -22,6 +26,15 @@ from rebillgraph import compare_transcripts, profile_transcript  # noqa: E402
 
 def est(text):
     return math.ceil(len(text) / 4)
+
+
+def confined_path(raw):
+    """Resolve raw and require it to stay inside the working directory."""
+    root = os.path.realpath(os.getcwd())
+    candidate = os.path.realpath(os.path.join(root, raw))
+    if candidate != root and not candidate.startswith(root + os.sep):
+        raise ValueError("path escapes the working directory: " + raw)
+    return Path(candidate)
 
 
 SYSTEM = "You must follow the repository rules in AGENTS.md and never skip tests."
@@ -131,8 +144,13 @@ def run(turns=100000):
 
 if __name__ == "__main__":
     turns = int(sys.argv[1]) if len(sys.argv) > 1 else 100000
+    try:
+        output_path = confined_path(sys.argv[2]) if len(sys.argv) > 2 else None
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        raise SystemExit(2)
     result = run(turns)
     text = json.dumps(result, indent=2)
-    if len(sys.argv) > 2:
-        Path(sys.argv[2]).write_text(text + "\n", encoding="utf-8")
+    if output_path is not None:
+        output_path.write_text(text + "\n", encoding="utf-8")
     print(text)
