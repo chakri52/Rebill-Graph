@@ -1,6 +1,6 @@
 name: RebillGraph budget check
 description: Profile a synthetic or consented coding agent transcript locally in CI and fail when rebilled estimated context share exceeds a budget.
-author: Chakridhar Jakkula
+author: chakri52
 inputs:
   transcript:
     description: Path to a synthetic or consented transcript fixture. Never use a real private transcript in CI.

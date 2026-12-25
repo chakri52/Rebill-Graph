@@ -1,6 +1,6 @@
 # Governance
 
-RebillGraph is maintained by Chakridhar Jakkula during alpha.
+RebillGraph is maintained by chakri52, the RebillGraph maintainer, during alpha.
 
 Decisions favour public benefit, honest measurement, local first privacy and small maintainable scope over growth tactics. Features that require accounts, telemetry, prompt upload or provider pricing claims need explicit maintainer approval and published method.
 

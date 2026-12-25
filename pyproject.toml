@@ -9,7 +9,7 @@ description = "Local profiler that maps coding agent context rebilling, compacti
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Chakridhar Jakkula" }]
+authors = [{ name = "chakri52" }]
 keywords = ["ai-agents", "coding-agents", "context-engineering", "token-usage", "profiler", "cli", "privacy", "open-source"]
 classifiers = [
   "Development Status :: 3 - Alpha",
