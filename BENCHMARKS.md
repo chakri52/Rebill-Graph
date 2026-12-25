@@ -6,7 +6,7 @@ Reproducible synthetic check. Run:
 
 The script generates 4000 synthetic turns, profiles them locally and prints JSON.
 
-Actual measured output on 25 Dec 2026 for 0.8.0 alpha, Python 3.12.3, Linux x86_64:
+Actual measured output on 25 Dec 2026 for 0.8.0 alpha, retained as historical measurement, Python 3.12.3, Linux x86_64:
 
     {
       "turns": 4000,
@@ -49,7 +49,7 @@ The wheel was installed into a clean virtual environment with pip index access d
 
 ## Robustness proof
 
-Seeded parser fuzz tests cover 200 synthetic malformed and mixed shape transcripts. A large transcript test profiles 20000 turns and asserts completion under 5 seconds on the test machine. Full suite: 64 tests passed on 25 Dec 2026 for 0.8.0 alpha.
+Seeded parser fuzz tests cover 200 synthetic malformed and mixed shape transcripts. A large transcript test profiles 20000 turns and asserts completion under 5 seconds on the test machine. Full suite: 64 tests passed on 25 Dec 2026 for 0.8.0 alpha, retained as historical measurement.
 
 ## Quickstart timing proof
 
@@ -101,3 +101,55 @@ flag and never an unsafe removal action. Prefix advice is capped at medium
 priority for this reason. Wasteful cases repeat large tool logs and are
 detected by the digest recommendation. Synthetic corpus only. This does not
 prove recommendation quality on real transcripts.
+
+## Large context ground truth proof, 0.9.0
+
+Run:
+
+    python3 benchmarks/large_context.py 100000
+
+Deterministic synthetic JSONL, 100,000 turns, 11.41 MB, known repeated
+system, tool, skill and MCP segments, compaction markers and reported cache
+counters. Actual measured output on 25 Dec 2026, Python 3.12.3, Linux x86_64:
+
+    total estimated tokens: 2,026,093
+    measured rebilled estimated tokens: 466,731
+    expected rebilled estimated tokens: 466,731
+    exact match: true
+    compaction events detected: 10
+    provider cache read share of reported input: 0.3529
+
+Profile time and peak memory vary by machine and load, so the script prints
+both on every run. A controlled synthetic experiment in the same script
+replaces repeated full tool output with a short digest after the first
+occurrence and compares before and after. Task turns and the pass signal are
+preserved by construction. That is a synthetic quality proxy only. Real
+optimisation needs task evaluation.
+
+Visual proof assets generated from synthetic data:
+
+* docs/assets/large-context-proof.svg
+* docs/assets/controlled-experiment.svg
+* docs/assets/architecture.svg
+* docs/assets/terminal-demo.txt
+
+Regenerate with:
+
+    python3 benchmarks/generate_visual_proof.py
+
+## Competitor benchmark harness
+
+Run:
+
+    python3 benchmarks/competitor_benchmark.py 20000
+
+The harness profiles the shared synthetic corpus with RebillGraph and reports
+whether competitor tools are already available on PATH. It never installs
+anything and never uses the network. Missing tools are reported as not run,
+with pinned versions for a future isolated run. No competitor figure is
+estimated or invented.
+
+Isolated competitor run on 25 Dec 2026: ctx-profiler 0.2.0 and ccusage
+20.1.4 were installed in isolation and given the shared 20,000 turn
+synthetic corpus. Neither consumed the generic format as native input, so
+no comparable competitor figure exists yet. See docs/comparison.md.

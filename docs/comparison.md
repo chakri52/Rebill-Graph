@@ -22,6 +22,34 @@ compaction happened, and what changed after one harness change?
 | Token counter alone | Exact count for one tokenizer and one text | A total does not show which segments repeated or what to change | Accepts user supplied counts or a local tokenizer command, kept separate from segment estimates |
 | RebillGraph | Local, free, segment level rebill graph, near duplicates, compaction signal, recommendations, compare verdict, CI budget, schemas | Alpha, estimate based tokens, lexical near duplicates, no live tracing | Best fit when the question is repeated context evidence from a transcript already on disk |
 
+
+## Named tools, factual position
+
+Researched 25 Dec 2026. Check current documentation before reuse.
+
+* ccusage reports aggregate token and cost usage across many coding agents,
+  with cache creation and cache read split. It is an adoption leader for
+  usage reporting. It does not focus on per segment rebill evidence.
+* ctx-profiler attributes transcript tokens to buckets such as file rereads,
+  tool output bloat and system or tool schemas, and simulates compaction
+  policies. It is the closest direct competitor found.
+* Decant archives sessions into a local searchable database with token, cost
+  and context analytics. RebillGraph does not copy transcripts into an
+  archive.
+* Agent Session Inspector shows per step tokens and cost, context split and
+  resent tool token estimates.
+* agent-top is a live terminal dashboard with cache share and context by
+  source attribution.
+
+RebillGraph does not claim to be first, only or unique. Reread, resent and
+carried context analysis already exists in other tools. The narrow focus here
+is a local rebill ledger: exact repeated segments with hashes, near
+duplicates, hashed suppression, compare verdict, doctor checks, versioned
+schemas, CI budget checks and no telemetry, with ground truth synthetic
+benchmarks. A fair head to head run still needs pinned competitor versions,
+the same corpus and the same machine. The benchmark harness reports missing
+tools honestly instead of estimating their results.
+
 ## Where RebillGraph is not the right tool
 
 * Live production tracing across services.
@@ -45,3 +73,23 @@ compaction happened, and what changed after one harness change?
   shape.
 
 Until that evidence exists, superiority claims would be unsupported.
+
+## Isolated run, 25 Dec 2026
+
+Shared synthetic corpus: 20,000 turns, 2.2 MB, known expected rebilled
+estimated tokens 93,275. RebillGraph measured 93,275, exact match.
+
+ctx-profiler 0.2.0 was installed in an isolated environment and run on the
+same file. It parsed 7,801 turns and reported history replay dominating,
+because the generic synthetic format is not its native session format. That
+result shows format sensitivity, not inferior quality on its supported
+inputs, and the figures are not comparable head to head.
+
+ccusage 20.1.4 was installed in isolation and run offline against an
+isolated home containing the same file. It reported no usage data, because
+the generic synthetic format is not a detected agent log format. Again, not
+a quality verdict.
+
+Decant, Agent Session Inspector and agent-top were not run in this round.
+Missing runs stay missing. A fair comparison needs each tool fed its native
+format carrying equivalent content, which is future work.

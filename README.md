@@ -177,6 +177,14 @@ Actual run on 25 Dec 2026 against the synthetic example:
 | `rebill version` | Print version |
 | `rebill help` | Print help |
 
+## Documentation
+
+* [Attribution analysis](docs/analysis.md)
+* [Adapter SDK and discovery](docs/adapter-sdk.md)
+* [Token accounting](docs/token-accounting.md)
+* [Comparison with other approaches](docs/comparison.md)
+* [Benchmarks](BENCHMARKS.md)
+
 ## Token and cost method
 
 Estimated tokens use ceil(chars / 4) per segment. This is transparent and reproducible, but it is not a provider tokenizer. Reported usage fields stay separate and are never allocated across segments by guesswork. Each report carries a heuristic confidence level, high, medium or low, with reasons based on text shape. It is not measured tokenizer accuracy. You can pass user supplied counts with tokens, rebilled-tokens, input-tokens, output-tokens, token-source and tokenizer options. They stay separate and the delta against the estimate is shown.
