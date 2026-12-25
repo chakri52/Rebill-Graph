@@ -10,9 +10,32 @@ evidence to inspect, never automatic proof of waste or of extra billing.
 import re
 from collections import Counter
 
+_BARE_EXTENSIONS = (
+    # Existing core languages, web, shell, docs and data
+    "py", "js", "ts", "tsx", "jsx", "md", "json", "toml", "yaml", "yml",
+    "rs", "go", "java", "css", "html", "sh", "sql",
+    # Frontend frameworks, modern JS/TS modules and stylesheets
+    "vue", "svelte", "astro", "scss", "sass", "mjs", "cjs", "mts", "cts", "mdx",
+    # Backend, JVM, BEAM and scripting languages
+    "rb", "php", "kt", "kts", "scala", "groovy", "ex", "exs", "lua", "ps1", "bash", "zsh",
+    # Mobile, .NET and systems languages
+    "swift", "cs", "fs", "hpp", "cxx", "zig", "dart",
+    # Schemas, infrastructure, config and docs
+    "xml", "ini", "cfg", "conf", "csv", "jsonl", "graphql", "gql", "proto",
+    "tf", "tfvars", "hcl", "nix", "rst",
+)
+_PATH_ONLY_EXTENSIONS = (
+    # Existing short/prose-adjacent extensions
+    "txt", "c", "cpp", "h",
+    # Short, TLD-adjacent or prose-adjacent extensions kept path-scoped
+    "cc", "hh", "m", "mm", "pl", "r", "less", "env",
+)
+_PATH_EXT_PATTERN = "|".join(_BARE_EXTENSIONS + _PATH_ONLY_EXTENSIONS)
+_BARE_EXT_PATTERN = "|".join(_BARE_EXTENSIONS)
+
 FILE_RE = re.compile(
-    r"(?<![\w./-])((?:[\w.-]+/)+[\w.-]+\.(?:py|js|ts|tsx|jsx|md|json|toml|yaml|yml|txt|rs|go|java|c|cpp|h|css|html|sh|sql)"
-    r"|[\w.-]+\.(?:py|js|ts|tsx|jsx|md|json|toml|yaml|yml|rs|go|java|css|html|sh|sql))(?![\w.-])"
+    rf"(?<![\w./-])((?:[\w.-]+/)+[\w.-]+\.(?:{_PATH_EXT_PATTERN})"
+    rf"|[\w.-]+\.(?:{_BARE_EXT_PATTERN}))(?![\w.-])"
 )
 SKILL_RE = re.compile(r"(?:skills?/([\w.-]+)(?:/skill\.md)?|\bskill[:\s]+([\w.-]+)|\b([\w.-]+)\s+skill\b)", re.I)
 MCP_TOOL_RE = re.compile(r"\b(mcp__[\w-]+__[\w-]+|mcp[:./][\w./-]+)\b", re.I)
