@@ -65,7 +65,7 @@ Core is free forever. No account. No network calls. No telemetry. No prompt uplo
 * Near duplicate grouping with transparent token set Jaccard threshold, default 0.85.
 * Category totals, compaction markers, reported usage totals and redacted previews.
 * Human report, JSON report, text flame tree and accessible standalone HTML export with no scripts or external assets.
-* SARIF and GitHub Actions annotation output for budget checks.
+* SARIF and GitHub Actions annotation output for budget checks. The composite action also writes the aggregate Markdown budget summary to the job summary by default, with no pull request comment and no extra permission. Set the step-summary input to false to disable it.
 * Counterfactual estimates for tool output digesting and prefix caching, labelled as estimates.
 * Optional user supplied pricing. Price, currency, source and date are required. No hardcoded provider pricing.
 * Compaction reread signal for segments repeated after compaction.
@@ -200,6 +200,7 @@ Actual run on 25 Dec 2026 against the synthetic example:
 | `rebill export FILE report.html` | Accessible local HTML report, no scripts or external assets |
 | `rebill check FILE max-rebilled-share=0.30 format=sarif` | SARIF budget result for code scanning |
 | `rebill check FILE max-rebilled-share=0.30 format=annotations` | GitHub Actions annotations |
+| `rebill check FILE max-rebilled-share=0.30 format=markdown` | Budget verdict plus aggregate Markdown summary for a CI job summary, no transcript content or source path |
 | `rebill profile FILE json PRICE.json` | JSON profile with user supplied dated pricing |
 | `rebill check FILE max-rebilled-share=0.30` | CI budget check, exit 1 when exceeded |
 | `rebill compare BEFORE AFTER` | Delta total, rebilled, categories and compaction between two transcripts |

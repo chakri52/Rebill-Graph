@@ -10,9 +10,13 @@ inputs:
     required: false
     default: "0.30"
   format:
-    description: Output format, annotations, sarif or json.
+    description: Output format, annotations, sarif, json or markdown.
     required: false
     default: annotations
+  step-summary:
+    description: Write the aggregate Markdown budget summary to the GitHub Actions job summary. Aggregate counts only, no transcript content or source path. Set to false to disable.
+    required: false
+    default: "true"
 runs:
   using: composite
   steps:
@@ -33,4 +37,20 @@ runs:
         TRANSCRIPT: ${{ inputs.transcript }}
         MAX_REBILLED_SHARE: ${{ inputs.max-rebilled-share }}
         OUTPUT_FORMAT: ${{ inputs.format }}
-      run: PYTHONPATH="$ACTION_PATH/src" python -m rebillgraph check "$TRANSCRIPT" "max-rebilled-share=$MAX_REBILLED_SHARE" "format=$OUTPUT_FORMAT"
+        STEP_SUMMARY: ${{ inputs.step-summary }}
+      # The job summary uses the aggregate Markdown format, so it holds
+      # counts and the budget verdict only. No pull request comment is
+      # posted and no extra permission is needed. The summary run never
+      # changes the exit code of the main check.
+      run: |
+        case "$STEP_SUMMARY" in
+          true|false) ;;
+          *) echo "::error::step-summary must be true or false"; exit 2 ;;
+        esac
+        set +e
+        PYTHONPATH="$ACTION_PATH/src" python -m rebillgraph check "$TRANSCRIPT" "max-rebilled-share=$MAX_REBILLED_SHARE" "format=$OUTPUT_FORMAT"
+        status=$?
+        if [ "$STEP_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          PYTHONPATH="$ACTION_PATH/src" python -m rebillgraph check "$TRANSCRIPT" "max-rebilled-share=$MAX_REBILLED_SHARE" format=markdown >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$status"

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* GitHub Action job summary: the composite action writes the aggregate
+  Markdown budget summary to the job summary by default, and
+  rebill check gains format=markdown with the budget verdict plus the
+  shareable profile summary. Aggregate counts only, no transcript
+  content or source path, no pull request comment and no extra
+  permission. Set the step-summary input to false to disable it.
 * Security gate fixes: the GitHub Action now runs from its checkout
   without installing any package, the benchmark and tokenizer example
   confine command line paths to the working directory, and plain text
