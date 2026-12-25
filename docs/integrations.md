@@ -35,12 +35,18 @@ public form is not claimed as available yet.
 ## GitHub Actions
 
 The repository ships a composite action in action.yml with inputs
-transcript, max-rebilled-share and format. It sets up Python, installs
-RebillGraph from the action checkout and runs the budget check with
-annotation, SARIF or JSON output. Example downstream workflow:
-examples/github-actions.example.yml.The composite action was simulated locally by running the same check
-command with annotation output. It has not been run as a public marketplace
-action.
+transcript, max-rebilled-share, format and step-summary. It sets up
+Python and runs the budget check straight from the action checkout,
+with no package install step, using annotation, SARIF, JSON or
+Markdown output. By default it also writes the aggregate Markdown
+budget summary to the GitHub Actions job summary, so the verdict and
+counts are visible on the run page. That summary holds aggregate
+counts only, with no transcript content or source path. No pull
+request comment is posted and no extra permission is needed. Set the
+step-summary input to false to disable it. Example downstream
+workflow: examples/github-actions.example.yml. The composite action
+was simulated locally by running the same check commands. It has not
+been run as a public marketplace action.
 
 ## Local tokenizer command
 
