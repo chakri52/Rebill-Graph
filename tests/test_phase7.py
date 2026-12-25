@@ -43,6 +43,50 @@ class AnalysisTests(unittest.TestCase):
         self.assertGreater(analysis["mcp_overhead"]["schema_estimated_tokens"], 0)
         self.assertEqual(analysis["mcp_overhead"]["top_tools"][0]["name"], "mcp__search__query")
 
+    def test_extended_source_and_config_file_attribution(self):
+        samples = [
+            "src/App.vue",
+            "lib/parser.rb",
+            "public/index.php",
+            "Sources/App.swift",
+            "src/Main.kt",
+            "src/Widget.svelte",
+            "styles/theme.scss",
+            "src/Program.cs",
+            "infra/main.tf",
+            "api/schema.graphql",
+            "proto/events.proto",
+            "src/engine.cc",
+            "config/dev.env",
+            "App.vue",
+        ]
+        # Check in batches so every sample is within top_files (limit=10) with exact counts.
+        for batch in (samples[:7], samples[7:]):
+            batch_records = []
+            for path in batch:
+                content = f"Repeated review snippet referencing {path} with synthetic details."
+                batch_records.extend([{"role": "tool", "content": content}] * 3)
+            report = self.profile(batch_records)
+            rows = {r["name"]: r for r in report["analysis"]["file_attribution"]["top_files"]}
+            for path in batch:
+                key = path.lower()
+                self.assertIn(key, rows)
+                self.assertEqual(rows[key]["occurrences"], 3)
+                self.assertGreater(rows[key]["rebilled_estimated_tokens"], 0)
+                self.assertEqual(
+                    rows[key]["rebilled_estimated_tokens"] * 3,
+                    rows[key]["estimated_tokens"] * 2,
+                )
+
+    def test_file_attribution_ignores_versions_decimals_and_plain_sentences(self):
+        records = [
+            {"role": "tool", "content": "Release v1.2.3 reached 99.95 percent accuracy. All checks passed."},
+            {"role": "tool", "content": "Compare 3.14159 with 2.71828 in plain prose. End of line."},
+            {"role": "tool", "content": "Bare prose words like done.less or example.cc or notes.txt are ignored."},
+        ] * 3
+        report = self.profile(records)
+        self.assertEqual(report["analysis"]["file_attribution"]["top_files"], [])
+
     def test_duplicate_instructions_and_repo_context(self):
         records = [{"role": "system", "content": "You must always follow AGENTS.md and README.md rules."}] * 4
         report = self.profile(records)
