@@ -8,7 +8,7 @@ from pathlib import Path
 from . import __version__
 from .adapters import discover_transcripts
 from .schemas import get_schema
-from .core import check_budget, compare_transcripts, doctor_transcript, profile_transcript, redact_text, render_annotations, render_compare_human, render_doctor_human, render_flame, render_html, render_human, render_markdown, render_sarif, segment_hash
+from .core import check_budget, compare_transcripts, doctor_transcript, profile_transcript, redact_text, render_annotations, render_check_markdown, render_compare_human, render_doctor_human, render_flame, render_html, render_human, render_markdown, render_sarif, segment_hash
 
 HELP = """RebillGraph alpha: local profiler for coding agent context rebilling.
 
@@ -23,6 +23,7 @@ Usage:
   rebill check <transcript.jsonl> max-rebilled-share=0.30 max-total-tokens=100000 format=json
   rebill check <transcript.jsonl> max-rebilled-share=0.30 format=sarif
   rebill check <transcript.jsonl> max-rebilled-share=0.30 format=annotations
+  rebill check <transcript.jsonl> max-rebilled-share=0.30 format=markdown
   rebill compare <before.jsonl> <after.jsonl>
   rebill compare <before.jsonl> <after.jsonl> json
   rebill profile <transcript.jsonl> human harness=claude-code
@@ -206,7 +207,7 @@ def _main(argv=None):
                 if key=="max-rebilled-share": limits["max_rebilled_share"]=float(value)
                 elif key=="max-total-tokens": limits["max_total_tokens"]=int(value)
                 elif key=="format":
-                    if value.lower() not in ("json","sarif","annotations"):
+                    if value.lower() not in ("json","sarif","annotations","markdown"):
                         sys.stderr.write("Unknown check format: "+value+"\n");return 2
                     output_format=value.lower()
                 else: sys.stderr.write("Unknown budget option: "+key+"\n");return 2
@@ -224,6 +225,8 @@ def _main(argv=None):
             sys.stdout.write(json.dumps(render_sarif(report,result),indent=2)+"\n")
         elif output_format=="annotations":
             sys.stdout.write(render_annotations(report,result))
+        elif output_format=="markdown":
+            sys.stdout.write(render_check_markdown(report,result))
         else:
             sys.stdout.write(json.dumps(result,indent=2)+"\n")
         return 0 if result["passed"] else 1

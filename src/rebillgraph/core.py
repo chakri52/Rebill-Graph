@@ -1891,6 +1891,38 @@ def render_markdown(report):
     return "\n".join(lines) + "\n"
 
 
+def render_check_markdown(report, budget):
+    """Render a budget verdict plus the aggregate Markdown summary.
+
+    Suitable for a CI job summary or a pull request comment the user
+    chooses to post. Contains measured values, limits and failure
+    reasons only, plus render_markdown output, so no transcript
+    content, source path, file name or hash is included.
+    """
+    verdict = "passed" if budget["passed"] else "failed"
+    lines = [
+        "## RebillGraph budget check: " + verdict,
+        "",
+        "| Metric | Measured | Limit |",
+        "| --- | ---: | ---: |",
+        "| Rebilled share of estimated tokens | %.1f%% | %s |" % (
+            budget["rebilled_share"] * 100,
+            "%.1f%%" % (budget["max_rebilled_share"] * 100)
+            if budget["max_rebilled_share"] is not None else "not set"),
+        "| Total estimated tokens | %d | %s |" % (
+            budget["total_estimated_tokens"],
+            budget["max_total_tokens"]
+            if budget["max_total_tokens"] is not None else "not set"),
+    ]
+    if budget["failures"]:
+        lines.extend(["", "Failures:", ""])
+        for failure in budget["failures"]:
+            safe = str(failure).replace("|", "/").replace("\n", " ")
+            lines.append("- " + safe)
+    lines.extend(["", render_markdown(report).rstrip("\n"), ""])
+    return "\n".join(lines)
+
+
 def render_flame(report):
     """Render a text flame tree by category and top repeated segment."""
     lines=["RebillGraph flame tree: "+_safe_display(report["source"]),
