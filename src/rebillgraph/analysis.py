@@ -56,12 +56,36 @@ def _attribute(segments, extractor):
 
 
 def _files(entry):
-    return sorted(set(m.group(1).lower() for m in FILE_RE.finditer(entry.get("normalized", ""))))[:20]
+    text = entry.get("normalized", "")
+    # The pattern cannot match without a dot in a file extension.
+    if "." not in text:
+        return []
+    return sorted(set(m.group(1).lower() for m in FILE_RE.finditer(text)))[:20]
+
+
+def _contains_word(text, word):
+    """Case insensitive substring check with a fast path for lower text.
+
+    Normalised segment text is lower case, so the plain check usually
+    decides. Mixed case text falls back to a lowered copy, which keeps
+    the guard exact for the case insensitive patterns below: each of
+    them requires the literal word, so a miss proves no match.
+    """
+    if word in text:
+        return True
+    if not text.isascii():
+        # Case insensitive matching has unicode foldings a substring
+        # check cannot mirror, so let the pattern decide.
+        return True
+    return not text.islower() and word in text.lower()
 
 
 def _skills(entry):
+    text = entry.get("normalized", "")
+    if not _contains_word(text, "skill"):
+        return []
     names = set()
-    for match in SKILL_RE.finditer(entry.get("normalized", "")):
+    for match in SKILL_RE.finditer(text):
         name = next((g for g in match.groups() if g), "")
         name = name.strip(".,:;").lower()
         if name and name not in ("the", "a", "this", "that", "file", "md"):
@@ -70,7 +94,10 @@ def _skills(entry):
 
 
 def _mcp_tools(entry):
-    return sorted(set(m.group(1).lower() for m in MCP_TOOL_RE.finditer(entry.get("normalized", ""))))[:20]
+    text = entry.get("normalized", "")
+    if not _contains_word(text, "mcp"):
+        return []
+    return sorted(set(m.group(1).lower() for m in MCP_TOOL_RE.finditer(text)))[:20]
 
 
 def build_analysis(segments, report):
@@ -79,9 +106,21 @@ def build_analysis(segments, report):
     total = report.get("total_estimated_tokens") or 0
     rebilled_total = report.get("rebilled", {}).get("rebilled_estimated_tokens", 0)
 
-    file_rows = _attribute(seg_list, _files)
-    skill_rows = _attribute(seg_list, _skills)
-    mcp_rows = _attribute(seg_list, _mcp_tools)
+    # One pass over the segments. File names are extracted once and
+    # reused for repository context, instead of once per attribution
+    # plus once again in the loop below. Counter insertion order per
+    # attribution is unchanged, so ranking ties resolve as before.
+    file_counts = (Counter(), Counter(), Counter())
+    skill_counts = (Counter(), Counter(), Counter())
+    mcp_counts = (Counter(), Counter(), Counter())
+
+    def attribute(counts, names, entry):
+        occurrences, tokens, rebilled = counts
+        extra = max(entry["occurrences"] - 1, 0)
+        for name in names:
+            occurrences[name] += entry["occurrences"]
+            tokens[name] += entry["estimated_tokens"] * entry["occurrences"]
+            rebilled[name] += entry["estimated_tokens"] * extra
 
     mcp_schema_tokens = 0
     mcp_schema_rebilled = 0
@@ -93,17 +132,30 @@ def build_analysis(segments, report):
     for entry in seg_list:
         text = entry.get("normalized", "")
         extra = max(entry["occurrences"] - 1, 0)
+        file_names = _files(entry)
+        if file_names:
+            attribute(file_counts, file_names, entry)
+        skill_names = _skills(entry)
+        if skill_names:
+            attribute(skill_counts, skill_names, entry)
+        mcp_names = _mcp_tools(entry)
+        if mcp_names:
+            attribute(mcp_counts, mcp_names, entry)
         if any(hint in text for hint in MCP_SCHEMA_HINTS):
             mcp_schema_segments += entry["occurrences"]
             mcp_schema_tokens += entry["estimated_tokens"] * entry["occurrences"]
             mcp_schema_rebilled += entry["estimated_tokens"] * extra
-        names = set(_files(entry))
+        names = set(file_names)
         if names & REPO_CONTEXT_NAMES or "repository" in text and ("tree" in text or "structure" in text):
             repo_segments += entry["occurrences"]
             repo_tokens += entry["estimated_tokens"] * entry["occurrences"]
             repo_rebilled += entry["estimated_tokens"] * extra
         if entry["category"] in ("system_prefix", "user") and any(h in text for h in INSTRUCTION_HINTS):
             instruction_segments.append(entry)
+
+    file_rows = _rank(*file_counts)
+    skill_rows = _rank(*skill_counts)
+    mcp_rows = _rank(*mcp_counts)
 
     duplicate_instructions = []
     for entry in instruction_segments:

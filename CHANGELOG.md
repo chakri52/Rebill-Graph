@@ -10,6 +10,11 @@
   truth benchmark, controlled digest experiment and visual proof assets.
 * Competitor benchmark harness that reports missing tools honestly and never
   installs anything.
+* Large transcript performance: prefix filtering for near duplicate
+  grouping, single pass attribution, and cheaper redaction, usage and
+  character counting. The 100,000 turn synthetic corpus profiles in
+  3.14 seconds at 85.9 MB peak RSS, down from 25.3 seconds and 172.6 MB,
+  with exact rebilled tokens unchanged at 466,731. See BENCHMARKS.md.
 
 
 ## 0.8.0 alpha, 25 Dec 2026

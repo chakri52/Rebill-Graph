@@ -120,7 +120,21 @@ counters. Actual measured output on 25 Dec 2026, Python 3.12.3, Linux x86_64:
     provider cache read share of reported input: 0.3529
 
 Profile time and peak memory vary by machine and load, so the script prints
-both on every run. A controlled synthetic experiment in the same script
+both on every run. After the prefix filtering optimisation for near
+duplicate grouping, plus single pass attribution and cheaper redaction and
+usage handling, the same 100,000 turn corpus measured on 25 Dec 2026,
+Python 3.12.3, Linux x86_64:
+
+    profile time: 3.14 seconds, down from 25.3 seconds before the change
+    peak RSS: 85.9 MB, down from 172.6 MB before the change
+    total estimated tokens: 2,026,124, unchanged
+    measured rebilled estimated tokens: 466,731, exact match unchanged
+
+The full profile JSON for a 20,000 turn version of the corpus is byte for
+byte identical before and after the optimisation, including key order.
+Near duplicate ties now go to the earliest representative deterministically.
+The previous tie order depended on set iteration order and varied between
+runs, so tied groups at low thresholds could differ run to run before. A controlled synthetic experiment in the same script
 replaces repeated full tool output with a short digest after the first
 occurrence and compares before and after. Task turns and the pass signal are
 preserved by construction. That is a synthetic quality proxy only. Real

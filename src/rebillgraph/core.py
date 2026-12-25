@@ -34,9 +34,43 @@ SECRET_PATTERNS = [
 
 COMPACTION_HINTS = ("compaction", "compacted", "context summary", "summary of previous")
 
+_WS_RE = re.compile(r"\s+")
+_PARA_RE = re.compile(r"\n\s*\n")
+_TOKEN_RE = re.compile(r"[a-z0-9_]+")
+# Deleting ASCII alphanumerics and whitespace leaves exactly the chars
+# counted as symbols for ASCII text (not alnum and not space).
+_ASCII_SYMBOL_DELETE = str.maketrans(
+    "", "", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 \t\n\r\f\v")
+_PLAIN_RECORD_KEYS = frozenset((
+    "role", "content", "usage", "usageMetadata", "usage_metadata",
+    "marker", "stream_id", "message_id", "id", "uuid", "timestamp",
+    "input_tokens", "prompt_tokens", "output_tokens", "total_tokens",
+    "promptTokenCount", "totalTokenCount", "total_input_tokens",
+))
+_ROLE_CATEGORY = {
+    "system": "system_prefix", "developer": "system_prefix",
+    "prefix": "system_prefix", "instructions": "system_prefix",
+    "tool": "tool_output", "function": "tool_output",
+    "tool_result": "tool_output", "tool_output": "tool_output",
+    "observation": "tool_output",
+    "user": "user", "human": "user",
+    "assistant": "assistant", "model": "assistant", "agent": "assistant",
+    "ai": "assistant", "bot": "assistant",
+}
+
 
 def redact_text(text):
     """Redact secret like values and email addresses from text."""
+    # Fast guard: every pattern in SECRET_PATTERNS contains one of these
+    # literal triggers, so a text with none of them cannot match any
+    # pattern and the ten substitution passes would all be no-ops.
+    lowered = text.lower()
+    if not ("@" in text or "://" in text or "sk-" in lowered
+            or "ghp_" in lowered or "github" in lowered or "akia" in lowered
+            or "eyj" in lowered or "bearer" in lowered or "api" in lowered
+            or "secret" in lowered or "token" in lowered or "pass" in lowered
+            or "private key" in lowered):
+        return text
     result = text
     for pattern, replacement in SECRET_PATTERNS:
         result = pattern.sub(replacement, result)
@@ -69,6 +103,16 @@ def _blocks_to_turns(blocks, fallback_role):
 
 def normalize_record(record):
     """Convert generic, Claude Code style and Codex style records to turns."""
+    # Fast path for the plain {"role": str, "content": str} shape, with
+    # optional usage and stream or marker metadata. It mirrors the generic
+    # fallthrough below exactly: role via _turn_role, text via _turn_text
+    # (content wins, empty content falls through to no other text key,
+    # which the key subset check guarantees), usage via _reported_usage.
+    if type(record.get("content")) is str and type(record.get("role")) is str \
+            and record.keys() <= _PLAIN_RECORD_KEYS:
+        role = record["role"].strip().lower() or "other"
+        return [{"role": role, "text": record["content"],
+                 "usage": _reported_usage(record)}]
     bubbles=record.get("bubbles") or record.get("conversation") or record.get("chatHistory")
     if isinstance(bubbles,list):
         turns=[]
@@ -177,18 +221,17 @@ def _turn_text(record):
 
 def _category(role, text, record):
     lowered = role.lower()
-    marker = str(record.get("marker", "")).lower()
-    head = text[:120].lower()
-    if "compact" in lowered or "compact" in marker or any(head.startswith(hint) for hint in COMPACTION_HINTS):
+    # Compaction hints start with c or s, so the head check can be skipped
+    # for other leading characters without changing the result.
+    if "compact" in lowered or (text[:1] in ("c", "C", "s", "S")
+            and text[:120].lower().startswith(COMPACTION_HINTS)):
         return "compaction"
-    if lowered in ("system", "developer", "prefix", "instructions"):
-        return "system_prefix"
-    if lowered in ("tool", "function", "tool_result", "tool_output", "observation"):
-        return "tool_output"
-    if lowered in ("user","human"):
-        return "user"
-    if lowered in ("assistant", "model", "agent", "ai", "bot"):
-        return "assistant"
+    marker = record.get("marker")
+    if marker is not None and "compact" in str(marker).lower():
+        return "compaction"
+    category = _ROLE_CATEGORY.get(lowered)
+    if category is not None:
+        return category
     if "tool" in lowered:
         return "tool_output"
     return "other"
@@ -199,15 +242,24 @@ def segment_text(text):
     stripped = text.strip()
     if not stripped:
         return []
-    paragraphs = [part.strip() for part in re.split(r"\n\s*\n", stripped) if part.strip()]
+    if "\n" not in stripped:
+        return [stripped]
+    paragraphs = [part.strip() for part in _PARA_RE.split(stripped) if part.strip()]
     if len(paragraphs) <= 1:
         return [stripped]
     return paragraphs
 
 
-def _segment_hash(segment):
-    normalized = re.sub(r"\s+", " ", segment.strip().lower())
+def _normalize_segment(segment):
+    return _WS_RE.sub(" ", segment.strip().lower())
+
+
+def _hash_normalized(normalized):
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
+
+
+def _segment_hash(segment):
+    return _hash_normalized(_normalize_segment(segment))
 
 
 def segment_hash(segment):
@@ -247,14 +299,30 @@ def validate_suppression_config(config):
             "suppressed_recommendations": sorted(set(clean_recs))}
 
 
-def _usage_sources(record):
-    sources = []
-    if isinstance(record, dict):
-        for key in ("usage", "usageMetadata", "usage_metadata"):
-            if isinstance(record.get(key), dict):
-                sources.append(record[key])
-        sources.append(record)
-    return sources
+_USAGE_TRIGGER_KEYS = frozenset((
+    "usage", "usageMetadata", "usage_metadata",
+    "input_tokens", "prompt_tokens", "output_tokens", "total_tokens",
+    "promptTokenCount", "totalTokenCount", "total_input_tokens"))
+_USAGE_FLAT_ORDER = (
+    "input_tokens", "prompt_tokens", "output_tokens", "completion_tokens",
+    "total_tokens", "cache_creation_input_tokens", "cache_read_input_tokens",
+    "cached_tokens", "cache_write_tokens", "cached_input_tokens",
+    "cache_read_tokens", "cache_write_input_tokens", "reasoning_tokens",
+    "promptTokenCount", "cachedContentTokenCount", "candidatesTokenCount",
+    "thoughtsTokenCount", "totalTokenCount", "toolUsePromptTokenCount",
+    "prompt_token_count", "cached_content_token_count",
+    "candidates_token_count", "thoughts_token_count", "total_token_count",
+    "total_input_tokens", "total_output_tokens", "total_cached_tokens",
+)
+_USAGE_FLAT_KEYS = frozenset(_USAGE_FLAT_ORDER)
+_USAGE_FLAT_INDEX = {key: i for i, key in enumerate(_USAGE_FLAT_ORDER)}
+_USAGE_DETAIL_KEYS = (
+    "prompt_tokens_details", "input_tokens_details",
+    "input_token_details", "completion_tokens_details",
+    "output_tokens_details", "output_token_details")
+_USAGE_DETAIL_FLAT_KEYS = (
+    "cached_tokens", "cache_write_tokens", "reasoning_tokens",
+    "audio_tokens", "text_tokens", "image_tokens")
 
 
 def _reported_usage(record):
@@ -265,52 +333,65 @@ def _reported_usage(record):
     reasoning counters are preserved because billing semantics differ by
     provider and dropping them understates or misstates cost.
     """
-    if isinstance(record, dict) and not any(
-        key in record for key in ("usage", "usageMetadata", "usage_metadata",
-        "input_tokens", "prompt_tokens", "output_tokens", "total_tokens",
-        "promptTokenCount", "totalTokenCount", "total_input_tokens")):
+    if not isinstance(record, dict) or not (record.keys() & _USAGE_TRIGGER_KEYS):
         return {}
     found = {}
-    flat_keys = (
-        "input_tokens", "prompt_tokens", "output_tokens", "completion_tokens",
-        "total_tokens", "cache_creation_input_tokens", "cache_read_input_tokens",
-        "cached_tokens", "cache_write_tokens", "cached_input_tokens",
-        "cache_read_tokens", "cache_write_input_tokens", "reasoning_tokens",
-        "promptTokenCount", "cachedContentTokenCount", "candidatesTokenCount",
-        "thoughtsTokenCount", "totalTokenCount", "toolUsePromptTokenCount",
-        "prompt_token_count", "cached_content_token_count",
-        "candidates_token_count", "thoughts_token_count", "total_token_count",
-        "total_input_tokens", "total_output_tokens", "total_cached_tokens",
-    )
-    for source in _usage_sources(record):
-        for key in flat_keys:
-            value = source.get(key)
-            if isinstance(value, (int, float)) and not isinstance(value, bool) and key not in found:
-                found[key] = int(value)
-        for detail_key in ("prompt_tokens_details", "input_tokens_details",
-                           "input_token_details", "completion_tokens_details",
-                           "output_tokens_details", "output_token_details"):
-            detail = source.get(detail_key)
-            if isinstance(detail, dict):
-                for key in ("cached_tokens", "cache_write_tokens", "reasoning_tokens",
-                            "audio_tokens", "text_tokens", "image_tokens"):
+    # Rank each counter by where the original probing order would have
+    # inserted it, so the returned dict keeps the same key order.
+    ranks = {}
+    sources = [record[key] for key in ("usage", "usageMetadata", "usage_metadata")
+               if isinstance(record.get(key), dict)]
+    sources.append(record)
+    for source_index, source in enumerate(sources):
+        # Scan the keys actually present instead of probing every known
+        # counter name. Phase order per source matches the original:
+        # flat counters, then detail objects, then cache creation, with
+        # the first source winning for each counter name.
+        details = None
+        creation = None
+        for key, value in source.items():
+            if key in _USAGE_FLAT_KEYS:
+                if (isinstance(value, (int, float))
+                        and not isinstance(value, bool) and key not in found):
+                    found[key] = int(value)
+                    ranks[key] = (source_index, 0, _USAGE_FLAT_INDEX[key], 0, 0)
+            elif key in _USAGE_DETAIL_KEYS:
+                if isinstance(value, dict):
+                    if details is None:
+                        details = {}
+                    details[key] = value
+            elif key == "cache_creation" and isinstance(value, dict):
+                creation = value
+        if details:
+            for detail_index, detail_key in enumerate(_USAGE_DETAIL_KEYS):
+                detail = details.get(detail_key)
+                if detail is None:
+                    continue
+                for key_index, key in enumerate(_USAGE_DETAIL_FLAT_KEYS):
                     value = detail.get(key)
                     if isinstance(value, (int, float)) and not isinstance(value, bool) and key not in found:
                         found[key] = int(value)
+                        ranks[key] = (source_index, 1, detail_index, key_index, 0)
                 write_detail = detail.get("cache_write_tokens_details")
                 if isinstance(write_detail, dict):
-                    for key, value in write_detail.items():
+                    for write_index, (key, value) in enumerate(write_detail.items()):
                         if isinstance(value, (int, float)) and not isinstance(value, bool):
-                            found.setdefault("cache_write_" + str(key), int(value))
-        creation = source.get("cache_creation")
-        if isinstance(creation, dict):
+                            name = "cache_write_" + str(key)
+                            if name not in found:
+                                found[name] = int(value)
+                                ranks[name] = (source_index, 1, detail_index,
+                                               len(_USAGE_DETAIL_FLAT_KEYS), write_index)
+        if creation is not None:
             total = 0
             seen = False
             for value in creation.values():
                 if isinstance(value, (int, float)) and not isinstance(value, bool):
                     total += int(value); seen = True
-            if seen:
-                found.setdefault("cache_creation_input_tokens", total)
+            if seen and "cache_creation_input_tokens" not in found:
+                found["cache_creation_input_tokens"] = total
+                ranks["cache_creation_input_tokens"] = (source_index, 2, 0, 0, 0)
+    if len(found) > 1:
+        return {key: found[key] for key in sorted(found, key=ranks.__getitem__)}
     return found
 
 
@@ -436,47 +517,143 @@ def aggregate_billing(usage_events, reported_turns, turns):
 
 
 def _tokens(text):
-    return set(re.findall(r"[a-z0-9_]+",text.lower()))
+    return set(_TOKEN_RE.findall(text.lower()))
 
-def near_duplicate_groups(segments,threshold=0.85,limit=10):
-    """Greedy representative clustering by token set Jaccard similarity."""
-    entries=list(segments.values())
-    for e in entries:
-        e["_tokens"]={t for t in _tokens(e.get("normalized","")) if not t.isdigit()}
-    representatives=[]
-    assigned={}
-    posting={}
-    for e in entries:
-        if len(e["_tokens"])<4: continue
-        shared=Counter()
-        for token in e["_tokens"]:
-            for rep_index in posting.get((e["category"],token),()):
-                shared[rep_index]+=1
-        best=None;best_sim=0
-        for rep_index,count in shared.items():
-            rep=representatives[rep_index]
-            if count < threshold * max(len(rep["_tokens"]), len(e["_tokens"])):
-                continue
-            union_size=len(rep["_tokens"])+len(e["_tokens"])-count
-            sim=count/union_size if union_size else 0
-            if sim>best_sim: best,best_sim=rep,sim
-        if best is not None and best_sim>=threshold:
-            assigned.setdefault(best["hash"],[best]).append(e)
+
+def near_duplicate_groups(segments, threshold=0.85, limit=10):
+    """Greedy representative clustering by token set Jaccard similarity.
+
+    Entries are visited in order. An entry joins the representative with
+    the highest similarity at or above the threshold (earliest such
+    representative on a tie), otherwise it becomes a new representative.
+    Segments with fewer than four distinct non numeric tokens are skipped.
+
+    Candidate representatives are found with prefix filtering instead of
+    counting shared tokens against every representative that shares any
+    token. Tokens get a global order by frequency across eligible
+    segments, rarest first. For a set of size n, similarity at or above
+    the threshold needs an overlap of at least ceil(threshold * n), so
+    indexing and probing only the first n - ceil(threshold * n) + 1
+    tokens in that order cannot miss a qualifying representative: if the
+    two prefixes were disjoint, the prefix whose last token comes first
+    in the global order would be disjoint from the other set entirely,
+    capping the overlap below the required minimum. Every candidate is
+    then verified with the exact Jaccard similarity, so the grouping is
+    the same as exhaustive comparison. A similarity of 1.0 ends the
+    search early, because no other representative can also have
+    similarity 1.0 to this entry: it would share the representative's
+    exact token set and would have joined it instead of becoming a
+    representative.
+    """
+    entries = list(segments.values())
+    # Tokenise once into small integer ids. Tuples of ids are far smaller
+    # than a set of strings per segment, which keeps peak memory down on
+    # large transcripts. Frequency counts eligible segments only.
+    vocab = {}
+    vocab_tokens = []
+    frequencies = []
+    entry_tokens = []
+    for entry in entries:
+        tokens = {t for t in _TOKEN_RE.findall(entry.get("normalized", "").lower())
+                  if not t.isdigit()}
+        if len(tokens) < 4:
+            entry_tokens.append(None)
+            continue
+        ids = []
+        for token in tokens:
+            token_id = vocab.get(token)
+            if token_id is None:
+                token_id = len(vocab_tokens)
+                vocab[token] = token_id
+                vocab_tokens.append(token)
+                frequencies.append(0)
+            frequencies[token_id] += 1
+            ids.append(token_id)
+        entry_tokens.append(tuple(ids))
+    # Global token order: rarest first, token text breaks frequency ties.
+    rank = [0] * len(vocab_tokens)
+    for position, token_id in enumerate(
+            sorted(range(len(vocab_tokens)),
+                   key=lambda i: (frequencies[i], vocab_tokens[i]))):
+        rank[token_id] = position
+    rank_of = rank.__getitem__
+
+    representatives = []
+    representative_tokens = []
+    assigned = {}
+    posting = {}
+    for entry, ids in zip(entries, entry_tokens):
+        if ids is None:
+            continue
+        size = len(ids)
+        prefix_len = size - math.ceil(threshold * size - 1e-9) + 1
+        if prefix_len < 1:
+            prefix_len = 1
+        elif prefix_len > size:
+            prefix_len = size
+        prefix = sorted(ids, key=rank_of)[:prefix_len]
+        category = entry["category"]
+        lists = [posting.get((category, token_id)) for token_id in prefix]
+        lists = [lst for lst in lists if lst]
+        best = None
+        best_index = -1
+        best_sim = 0
+        if lists:
+            # Rarest posting list first, so an exact token set match is
+            # usually found before scanning lists for common tokens.
+            lists.sort(key=len)
+            query = set(ids)
+            seen = set()
+            if threshold > 0:
+                min_rep_size = threshold * size - 1e-9
+                max_rep_size = size / threshold + 1e-9
+            else:
+                min_rep_size = 0
+                max_rep_size = float("inf")
+            for lst in lists:
+                for rep_index in lst:
+                    if rep_index in seen:
+                        continue
+                    seen.add(rep_index)
+                    rep_tokens = representative_tokens[rep_index]
+                    rep_size = len(rep_tokens)
+                    if rep_size < min_rep_size or rep_size > max_rep_size:
+                        continue
+                    shared = len(rep_tokens & query)
+                    union_size = rep_size + size - shared
+                    sim = shared / union_size if union_size else 0
+                    if sim > best_sim or (sim == best_sim and best is not None
+                                          and rep_index < best_index):
+                        best = representatives[rep_index]
+                        best_index = rep_index
+                        best_sim = sim
+                        if best_sim >= 1.0:
+                            break
+                if best_sim >= 1.0:
+                    break
+        if best is not None and best_sim >= threshold:
+            assigned.setdefault(best["hash"], [best]).append(entry)
         else:
-            rep_index=len(representatives)
-            representatives.append(e);assigned.setdefault(e["hash"],[e])
-            for token in e["_tokens"]:
-                posting.setdefault((e["category"],token),[]).append(rep_index)
-    out=[]
+            rep_index = len(representatives)
+            representatives.append(entry)
+            representative_tokens.append(set(ids))
+            assigned.setdefault(entry["hash"], [entry])
+            for token_id in prefix:
+                posting.setdefault((category, token_id), []).append(rep_index)
+    out = []
     for members in assigned.values():
-        if len(members)<2: continue
-        occ=sum(m["occurrences"] for m in members)
-        avg=sum(m["estimated_tokens"] for m in members)/len(members)
-        out.append({"category":members[0]["category"],"members":[m["hash"] for m in members],
-          "member_count":len(members),"occurrences":occ,"threshold":threshold,
-          "estimated_extra_tokens":round(avg*max(0,occ-1)),"preview":members[0]["preview"]})
-    for e in entries: e.pop("_tokens",None)
-    return sorted(out,key=lambda x:x["estimated_extra_tokens"],reverse=True)[:limit]
+        if len(members) < 2:
+            continue
+        occ = sum(m["occurrences"] for m in members)
+        avg = sum(m["estimated_tokens"] for m in members) / len(members)
+        out.append({"category": members[0]["category"],
+                    "members": [m["hash"] for m in members],
+                    "member_count": len(members), "occurrences": occ,
+                    "threshold": threshold,
+                    "estimated_extra_tokens": round(avg * max(0, occ - 1)),
+                    "preview": members[0]["preview"]})
+    return sorted(out, key=lambda x: x["estimated_extra_tokens"], reverse=True)[:limit]
+
 
 def validate_price_config(config):
     if not isinstance(config,dict): raise ValueError("price config must be a JSON object")
@@ -999,9 +1176,9 @@ def profile_transcript(path,options=None):
     stream_previous={}
     turns = 0
     skipped_lines = 0
-    category_chars = Counter()
-    category_segments = Counter()
-    category_tokens = Counter()
+    category_chars = {name: 0 for name in CATEGORIES}
+    category_segments = {name: 0 for name in CATEGORIES}
+    category_tokens = {name: 0 for name in CATEGORIES}
     segments = {}
     compaction_turns = []
     reported = Counter()
@@ -1048,8 +1225,19 @@ def profile_transcript(path,options=None):
              raw_usage = normalized.get("usage")
              if not raw_usage and len(normalized_turns) == 1:
                 raw_usage = _reported_usage(record)
-             clean_usage = _reported_usage({"usage": raw_usage}) if isinstance(raw_usage, dict) else {}
-             usage_key = json.dumps(clean_usage, sort_keys=True) if clean_usage else None
+             if isinstance(raw_usage, dict) and raw_usage.keys() <= _USAGE_FLAT_KEYS:
+                # Already flat counters: reflattening would only drop
+                # non numeric values and convert to int, in flat order.
+                clean_usage = {key: int(raw_usage[key]) for key in _USAGE_FLAT_ORDER
+                               if key in raw_usage
+                               and isinstance(raw_usage[key], (int, float))
+                               and not isinstance(raw_usage[key], bool)}
+             elif isinstance(raw_usage, dict):
+                clean_usage = _reported_usage({"usage": raw_usage})
+             else:
+                clean_usage = {}
+             usage_key = (json.dumps(clean_usage, sort_keys=True)
+                          if clean_usage and stream_key else None)
              if clean_usage and stream_key and last_usage_by_stream.get(stream_key) == usage_key:
                 clean_usage = {}
              if clean_usage:
@@ -1061,13 +1249,20 @@ def profile_transcript(path,options=None):
              for segment in segment_text(text):
                 chars = len(segment)
                 segment_count += 1
-                non_ascii_chars += sum(1 for ch in segment if ord(ch) > 127)
-                symbol_chars += sum(1 for ch in segment if not ch.isalnum() and not ch.isspace())
-                tokens = estimate_tokens(chars)
+                if segment.isascii():
+                    symbol_chars += len(segment.translate(_ASCII_SYMBOL_DELETE))
+                else:
+                    for ch in segment:
+                        if ord(ch) > 127:
+                            non_ascii_chars += 1
+                        if not ch.isalnum() and not ch.isspace():
+                            symbol_chars += 1
+                tokens = (chars + 3) // 4
                 category_chars[category] += chars
                 category_segments[category] += 1
                 category_tokens[category] += tokens
-                digest = _segment_hash(segment)
+                normalized_segment = _normalize_segment(segment)
+                digest = _hash_normalized(normalized_segment)
                 entry = segments.get(digest)
                 if entry is None:
                     segments[digest] = {
@@ -1079,7 +1274,7 @@ def profile_transcript(path,options=None):
                         "turns": [turns],
                         "occurrences": 1,
                         "preview": redact_text(segment)[:160],
-                        "normalized": re.sub(r"\s+", " ", segment.strip().lower()),
+                        "normalized": normalized_segment,
                     }
                 else:
                     entry["occurrences"] += 1
