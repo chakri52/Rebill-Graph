@@ -1,1 +1,47 @@
-{"@context":"https://doi.org/10.5063/schema/codemeta-2.0","@type":"SoftwareSourceCode","author":{"@type":"Person","familyName":"Jakkula","givenName":"Chakridhar"},"codeRepository":"https://github.com/chakri52/Rebill-Graph","dateCreated":"2026-12-25","description":"Free local profiler that maps coding agent context rebilling, repeated tool output, near duplicates and compaction markers in transcripts, without uploading prompts or code. Alpha software. Token counts are estimates unless reported usage or user supplied counts are present.","developmentStatus":"alpha","issueTracker":"https://github.com/chakri52/Rebill-Graph/issues","keywords":["ai agents","coding agents","context engineering","token usage","profiler","open source","privacy","cli"],"license":"https://spdx.org/licenses/MIT","name":"RebillGraph","operatingSystem":"Linux, macOS, Windows","programmingLanguage":"Python","runtimePlatform":"Python 3.10 or newer","version":"0.9.0"}
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "author": {
+    "@type": "Person",
+    "familyName": "Jakkula",
+    "givenName": "Chakridhar"
+  },
+  "codeRepository": "https://github.com/chakri52/Rebill-Graph",
+  "dateCreated": "2026-12-25",
+  "description": "Free local first coding agent context profiler for Claude Code, Codex, Cursor and generic transcripts. Maps repeated context, tool output rebilling, near duplicates, compaction markers and token usage without uploading prompts or code. Alpha software, MIT licence, no telemetry. Token counts are estimates unless reported usage or user supplied counts are present.",
+  "developmentStatus": "alpha",
+  "issueTracker": "https://github.com/chakri52/Rebill-Graph/issues",
+  "keywords": [
+    "ai agents",
+    "coding agents",
+    "claude code",
+    "codex",
+    "cursor",
+    "context engineering",
+    "llm observability",
+    "agent observability",
+    "token usage",
+    "prompt caching",
+    "transcript analysis",
+    "profiler",
+    "developer tools",
+    "privacy",
+    "local first",
+    "cli",
+    "open source"
+  ],
+  "license": "https://spdx.org/licenses/MIT",
+  "name": "RebillGraph",
+  "operatingSystem": "Linux, macOS, Windows",
+  "programmingLanguage": "Python",
+  "runtimePlatform": "Python 3.10 or newer",
+  "version": "0.9.0",
+  "url": "https://github.com/chakri52/Rebill-Graph",
+  "downloadUrl": "https://github.com/chakri52/Rebill-Graph/releases/tag/v0.9.0-alpha",
+  "softwareVersion": "0.9.0",
+  "maintainer": {
+    "@type": "Person",
+    "name": "chakri52",
+    "url": "https://github.com/chakri52"
+  }
+}

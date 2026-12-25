@@ -14,7 +14,16 @@ Status: alpha version 0.9.0. No savings guarantee. Repeated context is evidence 
 - Token estimate: ceil(chars / 4) per segment, labelled as an estimate, with a heuristic confidence level. Reported usage and user supplied counts stay separate.
 - Pricing: only from a user supplied price config with price, currency, source and date. No provider pricing database.
 
+## Install
+
+GitHub install only. No PyPI package is announced.
+
+    python3 -m pip install "git+https://github.com/chakri52/Rebill-Graph.git"
+    rebill profile path/to/your-transcript.jsonl
+
 ## Documentation
+
+- [Documentation index](docs/README.md): task based guide to install, formats, method, integrations, privacy and limits.
 
 - [README](README.md): installation, quickstart, commands, example output and limitations.
 - [Frequently asked questions](docs/faq.md): who it is for, cost, privacy, accuracy and limits.
@@ -24,6 +33,10 @@ Status: alpha version 0.9.0. No savings guarantee. Repeated context is evidence 
 - [Integrations](docs/integrations.md): library API, pre-commit, GitHub Actions, JSON schemas and local tokenizer command.
 - [Integration tutorials](docs/integration-tutorials.md): step by step local, CI and downstream examples.
 - [Benchmarks](BENCHMARKS.md): reproducible synthetic benchmark and proof corpus results.
+- [Attribution analysis](docs/analysis.md): file, skill, MCP, duplicate instruction and repository context signals.
+- [Adapter SDK and discovery](docs/adapter-sdk.md): validated custom adapters and metadata only transcript discovery.
+- [Accessibility and platforms](docs/accessibility-and-platforms.md): report formats and platform notes.
+- [Examples](examples/README.md): synthetic transcript fixtures and integration examples.
 - [Roadmap](ROADMAP.md): current alpha and planned work.
 
 ## Machine readable metadata
