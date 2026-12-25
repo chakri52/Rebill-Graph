@@ -1,0 +1,11 @@
+include README.md LICENSE CHANGELOG.md CITATION.cff codemeta.json llms.txt
+include BENCHMARKS.md CONTRIBUTING.md PRIVACY.md ROADMAP.md SECURITY.md
+include SUPPORT.md THREAT_MODEL.md ARCHITECTURE.md CODE_OF_CONDUCT.md
+include GOVERNANCE.md SBOM.md SPONSORS.md action.yml
+graft docs
+graft examples
+graft schemas
+graft tests
+global-exclude *.pyc
+global-exclude *.pyo
+prune build

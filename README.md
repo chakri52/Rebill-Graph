@@ -17,7 +17,7 @@ Status: alpha version 0.9.0. No savings guarantee. Repeated context is evidence 
     PYTHONPATH=src python3 -m rebillgraph doctor examples/synthetic-transcript.jsonl
     PYTHONPATH=src python3 -m rebillgraph compare examples/synthetic-transcript.jsonl examples/synthetic-transcript-after.jsonl
 
-Synthetic example only. Timed results are in [BENCHMARKS.md](BENCHMARKS.md). Start with the [FAQ](docs/faq.md), [comparison](docs/comparison.md) and [token accounting](docs/token-accounting.md) pages for limits.
+Synthetic example only. Timed results are in [BENCHMARKS.md](https://github.com/chakri52/Rebill-Graph/blob/main/BENCHMARKS.md). Start with the [FAQ](https://github.com/chakri52/Rebill-Graph/blob/main/docs/faq.md), [comparison](https://github.com/chakri52/Rebill-Graph/blob/main/docs/comparison.md) and [token accounting](https://github.com/chakri52/Rebill-Graph/blob/main/docs/token-accounting.md) pages for limits.
 
 ## Why RebillGraph
 
@@ -62,9 +62,9 @@ Core is free forever. No account. No network calls. No telemetry. No prompt uplo
 
 ## How it works
 
-![RebillGraph architecture diagram: transcript file through adapters, segment graph and analysis to local reports, with no network](docs/assets/architecture.svg)
+![RebillGraph architecture diagram: transcript file through adapters, segment graph and analysis to local reports, with no network](https://github.com/chakri52/Rebill-Graph/blob/main/docs/assets/architecture.svg)
 
-![Bar chart of rebilled tokens in a 20,000 turn synthetic transcript, with duplicate instruction, skill and MCP signals](docs/assets/large-context-proof.svg)
+![Bar chart of rebilled tokens in a 20,000 turn synthetic transcript, with duplicate instruction, skill and MCP signals](https://github.com/chakri52/Rebill-Graph/blob/main/docs/assets/large-context-proof.svg)
 
 
 ```mermaid
@@ -80,7 +80,7 @@ flowchart LR
   H --> I[Counterfactual estimate]
 ```
 
-Method details are in [docs/method.md](docs/method.md). Input shapes are in [docs/input-format.md](docs/input-format.md).
+Method details are in [docs/method.md](https://github.com/chakri52/Rebill-Graph/blob/main/docs/method.md). Input shapes are in [docs/input-format.md](https://github.com/chakri52/Rebill-Graph/blob/main/docs/input-format.md).
 
 ## Installation
 
@@ -179,11 +179,11 @@ Actual run on 25 Dec 2026 against the synthetic example:
 
 ## Documentation
 
-* [Attribution analysis](docs/analysis.md)
-* [Adapter SDK and discovery](docs/adapter-sdk.md)
-* [Token accounting](docs/token-accounting.md)
-* [Comparison with other approaches](docs/comparison.md)
-* [Benchmarks](BENCHMARKS.md)
+* [Attribution analysis](https://github.com/chakri52/Rebill-Graph/blob/main/docs/analysis.md)
+* [Adapter SDK and discovery](https://github.com/chakri52/Rebill-Graph/blob/main/docs/adapter-sdk.md)
+* [Token accounting](https://github.com/chakri52/Rebill-Graph/blob/main/docs/token-accounting.md)
+* [Comparison with other approaches](https://github.com/chakri52/Rebill-Graph/blob/main/docs/comparison.md)
+* [Benchmarks](https://github.com/chakri52/Rebill-Graph/blob/main/BENCHMARKS.md)
 
 ## Token and cost method
 
@@ -193,13 +193,13 @@ Compare output is estimated token deltas between two transcripts, plus a verdict
 
 Suppression config is local and hashed only: `suppressed_hashes` holds 16 hex character segment hashes and `suppressed_recommendations` holds recommendation ids. Raw segment text is rejected, so a secret cannot be stored by accident. Suppressed repeats are excluded from rebilled totals and listed in the report. Total tokens do not change.
 
-Reported usage is normalised into billing buckets: uncached input, cache read, cache write, total input, output and reasoning tokens. Provider semantics differ. Anthropic style split fields exclude cache from input_tokens, while OpenAI and Gemini style cached counts are subsets of input. Null means not reported, not zero. See [docs/token-accounting.md](docs/token-accounting.md).
+Reported usage is normalised into billing buckets: uncached input, cache read, cache write, total input, output and reasoning tokens. Provider semantics differ. Anthropic style split fields exclude cache from input_tokens, while OpenAI and Gemini style cached counts are subsets of input. Null means not reported, not zero. See [docs/token-accounting.md](https://github.com/chakri52/Rebill-Graph/blob/main/docs/token-accounting.md).
 
 Cost output only appears when you supply a price config with `price_per_million_tokens`, `currency`, `source` and `date`. Optional cache read, cache write and output tier rates are required before a reported usage cost total is calculated. RebillGraph does not maintain a provider pricing database and makes no money savings claim.
 
 ## Privacy and security
 
-Transcripts can contain private code, secrets and personal data. RebillGraph reads only the file you name, writes to standard output, makes no network calls and sends no telemetry. Previews are redacted and truncated. Redaction is a safety net, not a guarantee. Review exports before sharing. See [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md) and [THREAT_MODEL.md](THREAT_MODEL.md).
+Transcripts can contain private code, secrets and personal data. RebillGraph reads only the file you name, writes to standard output, makes no network calls and sends no telemetry. Previews are redacted and truncated. Redaction is a safety net, not a guarantee. Review exports before sharing. See [PRIVACY.md](https://github.com/chakri52/Rebill-Graph/blob/main/PRIVACY.md), [SECURITY.md](https://github.com/chakri52/Rebill-Graph/blob/main/SECURITY.md) and [THREAT_MODEL.md](https://github.com/chakri52/Rebill-Graph/blob/main/THREAT_MODEL.md).
 
 ## Limitations
 
@@ -213,14 +213,14 @@ Transcripts can contain private code, secrets and personal data. RebillGraph rea
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md) for planned work.
+See [ROADMAP.md](https://github.com/chakri52/Rebill-Graph/blob/main/ROADMAP.md) for planned work.
 
-Documentation: [FAQ](docs/faq.md), [comparison](docs/comparison.md), [integrations](docs/integrations.md), [integration tutorials](docs/integration-tutorials.md), [method](docs/method.md), [token accounting](docs/token-accounting.md) and [accessibility and platforms](docs/accessibility-and-platforms.md).
+Documentation: [FAQ](https://github.com/chakri52/Rebill-Graph/blob/main/docs/faq.md), [comparison](https://github.com/chakri52/Rebill-Graph/blob/main/docs/comparison.md), [integrations](https://github.com/chakri52/Rebill-Graph/blob/main/docs/integrations.md), [integration tutorials](https://github.com/chakri52/Rebill-Graph/blob/main/docs/integration-tutorials.md), [method](https://github.com/chakri52/Rebill-Graph/blob/main/docs/method.md), [token accounting](https://github.com/chakri52/Rebill-Graph/blob/main/docs/token-accounting.md) and [accessibility and platforms](https://github.com/chakri52/Rebill-Graph/blob/main/docs/accessibility-and-platforms.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Small tested synthetic fixture contributions are welcome. Never commit real transcripts, secrets or private code.
+See [CONTRIBUTING.md](https://github.com/chakri52/Rebill-Graph/blob/main/CONTRIBUTING.md). Small tested synthetic fixture contributions are welcome. Never commit real transcripts, secrets or private code.
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/chakri52/Rebill-Graph/blob/main/LICENSE).
