@@ -10,9 +10,32 @@ INLINE_CODE_RE = re.compile(r"`[^`]*`")
 WORD_OR_BOUNDARY_RE = re.compile(r"[a-z']+|[.,;:!?()\[\]]")
 STATUS_WORDS = frozenset({"synthetic", "placeholder"})
 NEGATION_WORDS = frozenset(
-    {"not", "no", "never", "non", "neither", "nor", "without", "isn't", "aren't"}
+    {"not", "no", "never", "non", "neither", "nor", "without", "cannot"}
 )
-MODIFIER_WORDS = frozenset({"a", "an", "the", "really", "truly", "actually", "purely"})
+CLAUSE_BREAK_TOKENS = frozenset(
+    {
+        ".",
+        ",",
+        ";",
+        ":",
+        "!",
+        "?",
+        "(",
+        ")",
+        "[",
+        "]",
+        "but",
+        "however",
+        "instead",
+        "rather",
+        "though",
+        "although",
+        "whereas",
+        "while",
+        "yet",
+    }
+)
+NEGATION_WINDOW = 4
 
 
 def _fence_opener(line: str) -> tuple[str, int] | None:
@@ -74,6 +97,23 @@ def indexed_examples(readme_text: str) -> dict[str, str]:
     return entries
 
 
+def _is_negation_token(token: str) -> bool:
+    return token in NEGATION_WORDS or token.endswith("n't")
+
+
+def _is_negated_status(tokens: list[str], index: int, negated_indices: set[int]) -> bool:
+    start = max(0, index - NEGATION_WINDOW)
+    for idx in range(index - 1, start - 1, -1):
+        token = tokens[idx]
+        if token in CLAUSE_BREAK_TOKENS:
+            return False
+        if _is_negation_token(token):
+            return True
+        if token in ("or", "and") and idx > 0 and (idx - 1) in negated_indices:
+            return True
+    return False
+
+
 def states_synthetic_or_placeholder(description: str) -> bool:
     """Return True when description affirmatively notes synthetic or placeholder status."""
     plain = INLINE_CODE_RE.sub(" ", description).lower()
@@ -82,13 +122,7 @@ def states_synthetic_or_placeholder(description: str) -> bool:
     for i, token in enumerate(tokens):
         if token not in STATUS_WORDS:
             continue
-        idx = i - 1
-        while idx >= 0 and tokens[idx] in MODIFIER_WORDS:
-            idx -= 1
-        if idx >= 0 and tokens[idx] in NEGATION_WORDS:
-            negated_indices.add(i)
-            continue
-        if idx >= 1 and tokens[idx] in ("or", "and") and (idx - 1) in negated_indices:
+        if _is_negated_status(tokens, i, negated_indices):
             negated_indices.add(i)
             continue
         return True
@@ -186,6 +220,10 @@ class ExamplesIndexTests(unittest.TestCase):
         for bad in (
             "not synthetic transcript.",
             "not a synthetic example.",
+            "not necessarily synthetic.",
+            "not strictly a synthetic fixture.",
+            "wasn't synthetic data.",
+            "cannot be a placeholder.",
             "non-synthetic production data.",
             "no placeholder values.",
             "never a placeholder config.",
@@ -202,6 +240,7 @@ class ExamplesIndexTests(unittest.TestCase):
             "hashed suppression config for the synthetic system segment. Hashes only, never raw text.",
             "placeholder local tokenizer command example (word counter only, not a provider tokenizer).",
             "not a real export, synthetic fixture.",
+            "not real but synthetic fixture.",
         ):
             with self.subTest(good=good):
                 self.assertTrue(states_synthetic_or_placeholder(good))
