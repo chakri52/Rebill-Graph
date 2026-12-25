@@ -8,7 +8,7 @@ from pathlib import Path
 from . import __version__
 from .adapters import discover_transcripts
 from .schemas import get_schema
-from .core import check_budget, compare_transcripts, doctor_transcript, profile_transcript, redact_text, render_annotations, render_compare_human, render_doctor_human, render_flame, render_html, render_human, render_sarif, segment_hash
+from .core import check_budget, compare_transcripts, doctor_transcript, profile_transcript, redact_text, render_annotations, render_compare_human, render_doctor_human, render_flame, render_html, render_human, render_markdown, render_sarif, segment_hash
 
 HELP = """RebillGraph alpha: local profiler for coding agent context rebilling.
 
@@ -16,6 +16,7 @@ Usage:
   rebill profile <transcript.jsonl>
   rebill profile <transcript.jsonl> json
   rebill profile <transcript.jsonl> flame
+  rebill profile <transcript.jsonl> markdown
   rebill profile <transcript.jsonl> html
   rebill export <transcript.jsonl> <report.html>
   rebill profile <transcript.jsonl> json price-config.json
@@ -78,7 +79,7 @@ def _main(argv=None):
             sys.stderr.write("Transcript not found: " + str(path) + "\n")
             return 2
         output_format=args[2].lower() if len(args)>=3 else "human"
-        if output_format not in ("human","json","flame","html"):
+        if output_format not in ("human","json","flame","html","markdown"):
             sys.stderr.write("Unknown profile format: "+output_format+"\n");return 2
         options={}
         user_counts={}
@@ -114,6 +115,8 @@ def _main(argv=None):
             sys.stdout.write(json.dumps(report, indent=2) + "\n")
         elif output_format == "flame":
             sys.stdout.write(render_flame(report))
+        elif output_format == "markdown":
+            sys.stdout.write(render_markdown(report))
         elif output_format == "html":
             sys.stdout.write(render_html(report))
         else:

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Shareable Markdown profile summary with aggregate counts, category
+  totals and recommendation titles only. Source paths, segment previews,
+  file names and hashes are omitted so users can review and paste it into
+  an issue or pull request.
 * Audit fixes: wider secret redaction including prefixed key names and
   provider token shapes, terminal control characters stripped from
   previews, exact compaction reread counts beyond the display turn cap,

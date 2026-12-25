@@ -1842,6 +1842,52 @@ def render_human(report):
     return "\n".join(lines) + "\n"
 
 
+def render_markdown(report):
+    """Render a shareable Markdown summary without transcript previews.
+
+    The output contains aggregate counts, category totals and recommendation
+    titles only. It deliberately omits source paths, segment previews, file
+    names and hashes so it can be pasted into an issue or pull request after
+    the user reviews it.
+    """
+    rebilled = report["rebilled"]
+    lines = [
+        "## RebillGraph profile summary",
+        "",
+        "| Metric | Value |",
+        "| --- | ---: |",
+        "| Turns | %d |" % report["turns"],
+        "| Total estimated tokens | %d |" % report["total_estimated_tokens"],
+        "| Rebilled repeated context | %d estimated tokens (%.1f%%) |" % (
+            rebilled["rebilled_estimated_tokens"],
+            rebilled["share_of_estimated_tokens"] * 100),
+        "| Repeated segments | %d |" % rebilled["repeated_segments"],
+        "| Compaction markers | %d |" % len(report["compaction_turns"]),
+        "",
+        "### By category",
+        "",
+        "| Category | Estimated tokens | Share |",
+        "| --- | ---: | ---: |",
+    ]
+    for category, values in report["categories"].items():
+        safe_category = str(category).replace("|", "/").replace("\n", " ")
+        lines.append("| %s | %d | %.1f%% |" % (
+            safe_category, values["estimated_tokens"],
+            values["share_of_estimated_tokens"] * 100))
+    if report.get("recommendations"):
+        lines.extend(["", "### Recommendations to inspect", ""])
+        for rec in report["recommendations"][:5]:
+            title = str(rec["title"]).replace("\n", " ")
+            lines.append("- [%s] %s" % (rec["priority"], title))
+    lines.extend([
+        "",
+        "Token counts are estimates unless reported usage is present. Repeated context is evidence to inspect, not automatic proof of waste.",
+        "",
+        "Generated locally with [RebillGraph](https://github.com/chakri52/Rebill-Graph). No transcript content is included in this summary.",
+    ])
+    return "\n".join(lines) + "\n"
+
+
 def render_flame(report):
     """Render a text flame tree by category and top repeated segment."""
     lines=["RebillGraph flame tree: "+_safe_display(report["source"]),

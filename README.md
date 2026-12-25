@@ -137,6 +137,7 @@ There is no PyPI package, by design. If `pip install rebillgraph` ever resolves,
     rebill profile examples/synthetic-transcript.jsonl
     rebill profile examples/synthetic-transcript.jsonl json
     rebill profile examples/synthetic-transcript.jsonl flame
+    rebill profile examples/synthetic-transcript.jsonl markdown
     rebill export examples/synthetic-transcript.jsonl report.html
     rebill profile examples/cursor-style.json
     rebill profile examples/openai-messages.json
@@ -195,6 +196,7 @@ Actual run on 25 Dec 2026 against the synthetic example:
 | `rebill profile FILE` | Human readable profile |
 | `rebill profile FILE json` | Machine readable JSON for scripts and CI |
 | `rebill profile FILE flame` | Text flame tree by category and repeated segment |
+| `rebill profile FILE markdown` | Shareable Markdown summary with aggregate counts only, no transcript content or source path |
 | `rebill export FILE report.html` | Accessible local HTML report, no scripts or external assets |
 | `rebill check FILE max-rebilled-share=0.30 format=sarif` | SARIF budget result for code scanning |
 | `rebill check FILE max-rebilled-share=0.30 format=annotations` | GitHub Actions annotations |
