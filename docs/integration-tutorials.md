@@ -83,4 +83,4 @@ control.
 See examples/library_api.py. Public functions include profile_transcript,
 compare_transcripts, check_budget, render_human, render_html, validate_output
 and get_schema. Treat report dictionaries as alpha API and pin a version in
-downstream code. The JSON schemas describe the 0.8 output contract.
+downstream code. The JSON schemas describe the 0.9 output contract.

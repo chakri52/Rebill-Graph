@@ -23,9 +23,13 @@ def bar_chart(title, rows, unit):
     width, row_h, label_w = 760, 44, 250
     height = 90 + row_h * len(rows)
     max_value = max([value for _, value in rows] + [1])
+    description = title + ". " + "; ".join(
+        "%s %s %s" % (label, format(value, ","), unit)
+        for label, value in rows) + "."
     parts = [
-        '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img">' % (width, height, width, height),
-        "<title>%s</title>" % html.escape(title),
+        '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-labelledby="chart-title chart-desc">' % (width, height, width, height),
+        '<title id="chart-title">%s</title>' % html.escape(title),
+        '<desc id="chart-desc">%s</desc>' % html.escape(description),
         '<rect width="100%" height="100%" fill="#ffffff"/>',
         '<text x="24" y="38" font-family="sans-serif" font-size="20" font-weight="bold" fill="#111827">%s</text>' % html.escape(title),
         '<text x="24" y="62" font-family="sans-serif" font-size="13" fill="#4b5563">Synthetic corpus. Estimated tokens. Repeated context is evidence to inspect, not automatic waste.</text>',
@@ -51,8 +55,9 @@ def architecture_svg():
     ]
     width, height = 980, 240
     parts = [
-        '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img">' % (width, height, width, height),
-        "<title>RebillGraph architecture: local transcript to reports, no network</title>",
+        '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-labelledby="arch-title arch-desc">' % (width, height, width, height),
+        '<title id="arch-title">RebillGraph architecture: local transcript to reports, no network</title>',
+        '<desc id="arch-desc">Transcript file flows through adapters, the segment graph and analysis to local human, JSON, HTML, SARIF, compare and doctor reports. No account, no telemetry and no prompt upload.</desc>',
         '<rect width="100%" height="100%" fill="#ffffff"/>',
         '<text x="24" y="38" font-family="sans-serif" font-size="20" font-weight="bold" fill="#111827">RebillGraph architecture, local only</text>',
     ]

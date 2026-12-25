@@ -1,6 +1,8 @@
 # Example for downstream repositories. Do not upload real transcripts.
 name: RebillGraph budget
 on: [pull_request]
+permissions:
+  contents: read
 jobs:
   rebillgraph:
     runs-on: ubuntu-latest

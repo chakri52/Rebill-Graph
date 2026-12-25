@@ -1,6 +1,9 @@
 # Input Format
 
-RebillGraph reads JSONL, messages array JSON, Cursor style JSON and a limited plain text fallback. The detected format appears as input_format in JSON reports.
+RebillGraph reads JSONL, messages array JSON, Cursor style JSON, one pretty
+printed JSON record and a limited plain text fallback. A UTF 8 byte order
+mark at the start of a file is accepted. The detected format appears as
+input_format in JSON reports.
 
 ## Generic shape
 
@@ -41,6 +44,12 @@ A JSON object with a messages array, or a bare array of message objects. Tool ca
 ## Anthropic messages array JSON
 
 A JSON object with optional system text and a messages array. Text, tool_use and tool_result blocks are normalised. Example: examples/anthropic-messages.json.
+
+## Reported usage values
+
+Usage counters must be finite, non negative whole numbers. Invalid counters
+are dropped rather than profiled, so one malformed field cannot crash the
+report or create negative billing buckets. Missing buckets stay null.
 
 ## Plain text fallback
 

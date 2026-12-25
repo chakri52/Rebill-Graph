@@ -28,8 +28,8 @@ Status: alpha version 0.9.0. No savings guarantee. Repeated context is evidence 
 
 ## Machine readable metadata
 
-- [Profile JSON schema](schemas/profile-0.8.schema.json)
-- [Compare JSON schema](schemas/compare-0.8.schema.json)
+- [Profile JSON schema](schemas/profile-0.9.schema.json)
+- [Compare JSON schema](schemas/compare-0.9.schema.json)
 - [CodeMeta metadata](codemeta.json)
 - [Citation metadata](CITATION.cff)
 

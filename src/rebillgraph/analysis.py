@@ -29,8 +29,12 @@ INSTRUCTION_HINTS = (
 
 
 def _rank(counter, token_counter, rebilled_counter, limit=10):
+    # Rank every name before truncating. Taking the most common names
+    # first would drop a rarely repeated but very large segment, even
+    # though the rows are presented as top by rebilled tokens. Ties
+    # keep first seen order through the stable sort.
     rows = []
-    for name, occurrences in counter.most_common(limit):
+    for name, occurrences in counter.items():
         rows.append({
             "name": name,
             "occurrences": occurrences,
@@ -38,7 +42,7 @@ def _rank(counter, token_counter, rebilled_counter, limit=10):
             "rebilled_estimated_tokens": rebilled_counter[name],
         })
     rows.sort(key=lambda r: (r["rebilled_estimated_tokens"], r["estimated_tokens"]), reverse=True)
-    return rows
+    return rows[:limit]
 
 
 def _attribute(segments, extractor):

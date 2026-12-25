@@ -14,9 +14,9 @@ Treat report dictionaries as alpha API and pin a version in downstream code.
 
 Versioned schemas live in the schemas folder:
 
-* schemas/profile-0.8.schema.json
-* schemas/compare-0.8.schema.json
-* schemas/doctor-0.8.schema.json
+* schemas/profile-0.9.schema.json
+* schemas/compare-0.9.schema.json
+* schemas/doctor-0.9.schema.json
 
 Print them from an installed package with rebill schema profile, rebill
 schema compare or rebill schema doctor. A small standard library validator

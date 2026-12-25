@@ -24,13 +24,48 @@ SECRET_PATTERNS = [
     (re.compile(r"ghp_[A-Za-z0-9]{12,}"), "[REDACTED]"),
     (re.compile(r"github_pat_[A-Za-z0-9_]{12,}"), "[REDACTED]"),
     (re.compile(r"AKIA[A-Z0-9]{16}"), "[REDACTED]"),
-    (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._-]{12,}"), r"\1[REDACTED]"),
-    (re.compile(r"(?i)\b(api[_-]?key|secret|token|password|passwd)\s*[:=]\s*[^\s,;]+"), r"\1=[REDACTED]"),
+    # Well known provider token shapes. Prefixes are distinctive enough
+    # that matching them in a preview is safer than leaking the value.
+    (re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"), "[REDACTED]"),
+    (re.compile(r"AIza[0-9A-Za-z_-]{35}"), "[REDACTED]"),
+    (re.compile(r"glpat-[A-Za-z0-9_-]{16,}"), "[REDACTED]"),
+    (re.compile(r"npm_[A-Za-z0-9]{30,}"), "[REDACTED]"),
+    (re.compile(r"pypi-[A-Za-z0-9_-]{16,}"), "[REDACTED]"),
+    (re.compile(r"SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}"), "[REDACTED]"),
+    (re.compile(r"(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}"), "[REDACTED]"),
+    (re.compile(r"dop_v1_[a-f0-9]{32,}"), "[REDACTED]"),
+    (re.compile(r"hf_[A-Za-z0-9]{30,}"), "[REDACTED]"),
+    (re.compile(r"(?i)(authorization\s*:\s*(?:basic|bearer)\s+)[^\s]+"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{12,}"), r"\1[REDACTED]"),
+    # Key names may carry a prefix such as aws_, client_ or db_. A word
+    # boundary before secret or token misses those, so allow a prefix.
+    # Equals form always redacts. Colon form needs a value of at least
+    # eight characters or one containing a digit, so prose such as
+    # "session: never print secrets" stays readable in previews.
+    (re.compile(
+        r"(?i)\b((?:[a-z0-9]+[_-])*(?:api[_-]?key|secret(?:[_-]?key)?|"
+        r"access[_-]?token|refresh[_-]?token|auth[_-]?token|token|"
+        r"password|passwd|credential|private[_-]?key|access[_-]?key|"
+        r"accountkey|session(?:id)?|cookie))"
+        r"(?:\s*=\s*[^\s,;]+|\s*:\s*(?:[^\s,;]*\d[^\s,;]*|[^\s,;]{8,}))"),
+     r"\1=[REDACTED]"),
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[REDACTED-EMAIL]"),
     (re.compile(r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"), "[REDACTED]"),
     (re.compile(r"(?s)-{5}BEGIN [A-Z ]*PRIVATE KEY-{5}.*?-{5}END [A-Z ]*PRIVATE KEY-{5}"), "[REDACTED-PRIVATE-KEY]"),
     (re.compile(r"(?i)(https?://)[^/@\s:]+:[^/@\s]+@"), r"\1[REDACTED]@"),
 ]
+
+_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
+
+
+def _safe_display(text):
+    """Strip terminal control characters from untrusted display text.
+
+    Transcript previews and file names are untrusted. Escape sequences
+    in them must not reach a terminal, an annotation or an HTML report.
+    Tab and newline stay, callers flatten newlines where needed.
+    """
+    return _CONTROL_RE.sub(" ", str(text))
 
 COMPACTION_HINTS = ("compaction", "compacted", "context summary", "summary of previous")
 
@@ -63,13 +98,20 @@ def redact_text(text):
     """Redact secret like values and email addresses from text."""
     # Fast guard: every pattern in SECRET_PATTERNS contains one of these
     # literal triggers, so a text with none of them cannot match any
-    # pattern and the ten substitution passes would all be no-ops.
+    # pattern and the substitution passes would all be no-ops.
     lowered = text.lower()
     if not ("@" in text or "://" in text or "sk-" in lowered
             or "ghp_" in lowered or "github" in lowered or "akia" in lowered
             or "eyj" in lowered or "bearer" in lowered or "api" in lowered
             or "secret" in lowered or "token" in lowered or "pass" in lowered
-            or "private key" in lowered):
+            or "private key" in lowered or "xox" in lowered
+            or "aiza" in lowered or "glpat-" in lowered
+            or "npm_" in lowered or "pypi-" in lowered or "sg." in lowered
+            or "_live_" in lowered or "_test_" in lowered
+            or "dop_v1_" in lowered or "hf_" in lowered
+            or "authorization" in lowered or "cookie" in lowered
+            or "session" in lowered or "credential" in lowered
+            or "accountkey" in lowered):
         return text
     result = text
     for pattern, replacement in SECRET_PATTERNS:
@@ -325,6 +367,22 @@ _USAGE_DETAIL_FLAT_KEYS = (
     "audio_tokens", "text_tokens", "image_tokens")
 
 
+def _valid_count(value):
+    """Return value as int when it is a finite non negative whole count.
+
+    Reported usage is untrusted input. Negative, fractional, boolean,
+    NaN and infinite counters are dropped instead of crashing the
+    profile or producing negative billing buckets.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if isinstance(value, float) and (not math.isfinite(value) or int(value) != value):
+        return None
+    if value < 0:
+        return None
+    return int(value)
+
+
 def _reported_usage(record):
     """Collect reported usage counters without inventing missing fields.
 
@@ -351,9 +409,9 @@ def _reported_usage(record):
         creation = None
         for key, value in source.items():
             if key in _USAGE_FLAT_KEYS:
-                if (isinstance(value, (int, float))
-                        and not isinstance(value, bool) and key not in found):
-                    found[key] = int(value)
+                count = _valid_count(value)
+                if count is not None and key not in found:
+                    found[key] = count
                     ranks[key] = (source_index, 0, _USAGE_FLAT_INDEX[key], 0, 0)
             elif key in _USAGE_DETAIL_KEYS:
                 if isinstance(value, dict):
@@ -368,25 +426,27 @@ def _reported_usage(record):
                 if detail is None:
                     continue
                 for key_index, key in enumerate(_USAGE_DETAIL_FLAT_KEYS):
-                    value = detail.get(key)
-                    if isinstance(value, (int, float)) and not isinstance(value, bool) and key not in found:
-                        found[key] = int(value)
+                    count = _valid_count(detail.get(key))
+                    if count is not None and key not in found:
+                        found[key] = count
                         ranks[key] = (source_index, 1, detail_index, key_index, 0)
                 write_detail = detail.get("cache_write_tokens_details")
                 if isinstance(write_detail, dict):
                     for write_index, (key, value) in enumerate(write_detail.items()):
-                        if isinstance(value, (int, float)) and not isinstance(value, bool):
+                        count = _valid_count(value)
+                        if count is not None:
                             name = "cache_write_" + str(key)
                             if name not in found:
-                                found[name] = int(value)
+                                found[name] = count
                                 ranks[name] = (source_index, 1, detail_index,
                                                len(_USAGE_DETAIL_FLAT_KEYS), write_index)
         if creation is not None:
             total = 0
             seen = False
             for value in creation.values():
-                if isinstance(value, (int, float)) and not isinstance(value, bool):
-                    total += int(value); seen = True
+                count = _valid_count(value)
+                if count is not None:
+                    total += count; seen = True
             if seen and "cache_creation_input_tokens" not in found:
                 found["cache_creation_input_tokens"] = total
                 ranks["cache_creation_input_tokens"] = (source_index, 2, 0, 0, 0)
@@ -398,7 +458,9 @@ def _reported_usage(record):
 def _first_usage_value(usage, keys):
     for key in keys:
         if key in usage:
-            return usage[key]
+            count = _valid_count(usage[key])
+            if count is not None:
+                return count
     return None
 
 
@@ -431,8 +493,9 @@ def normalize_usage(usage):
     thoughts = _first_usage_value(usage, ("thoughtsTokenCount", "thoughts_token_count"))
     total_reported = _first_usage_value(usage, (
         "total_tokens", "totalTokenCount", "total_token_count"))
-    anthropic_split = ("cache_creation_input_tokens" in usage or
-                       "cache_read_input_tokens" in usage)
+    anthropic_split = (
+        _valid_count(usage.get("cache_creation_input_tokens")) is not None or
+        _valid_count(usage.get("cache_read_input_tokens")) is not None)
     if anthropic_split:
         uncached = input_raw if input_raw is not None else 0
         total_input = uncached + (cache_read or 0) + (cache_write or 0)
@@ -655,22 +718,32 @@ def near_duplicate_groups(segments, threshold=0.85, limit=10):
     return sorted(out, key=lambda x: x["estimated_extra_tokens"], reverse=True)[:limit]
 
 
+def _valid_price(value, key):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(key + " must be a number")
+    price = float(value)
+    if not math.isfinite(price) or price < 0:
+        raise ValueError(key + " must be finite and not negative")
+    return price
+
+
 def validate_price_config(config):
     if not isinstance(config,dict): raise ValueError("price config must be a JSON object")
     for key in ("price_per_million_tokens","currency","source","date"):
         if key not in config or config[key] in ("",None):
             raise ValueError("price config requires "+key)
-    price=float(config["price_per_million_tokens"])
-    if price<0: raise ValueError("price_per_million_tokens must not be negative")
-    out={"price_per_million_tokens":price,"currency":str(config["currency"]),
-            "source":str(config["source"]),"date":str(config["date"])}
+    for key in ("currency","source","date"):
+        if not isinstance(config[key], str) or not config[key].strip():
+            raise ValueError("price config " + key + " must be a non empty string")
+    out={"price_per_million_tokens":_valid_price(config["price_per_million_tokens"],
+                                                 "price_per_million_tokens"),
+         "currency":config["currency"].strip(),
+         "source":config["source"].strip(),"date":config["date"].strip()}
     for key in ("cache_read_price_per_million_tokens",
                 "cache_write_price_per_million_tokens",
                 "output_price_per_million_tokens"):
         if config.get(key) is not None:
-            value=float(config[key])
-            if value<0: raise ValueError(key+" must not be negative")
-            out[key]=value
+            out[key]=_valid_price(config[key], key)
     return out
 
 def load_input(path):
@@ -682,7 +755,7 @@ def load_input(path):
     """
     file_path=Path(path)
     if file_path.is_dir(): raise IsADirectoryError(str(file_path))
-    raw=file_path.read_text(encoding="utf-8",errors="replace")
+    raw=file_path.read_text(encoding="utf-8-sig",errors="replace")
     stripped=raw.strip()
     if not stripped: return [],0,"empty"
     if stripped[0] in "[{":
@@ -702,6 +775,12 @@ def load_input(path):
             return records,skipped,"messages_array_json"
         if isinstance(doc,dict) and ("bubbles" in doc or "conversation" in doc):
             return [doc],0,"cursor_style_json"
+        if isinstance(doc,dict) and any(k in doc for k in (
+                "role","content","text","message","payload","type",
+                "chatHistory","tool_calls","toolResults","codeBlocks")):
+            # One pretty printed record. Without this the JSON lines
+            # fall through to plain text and profile as raw braces.
+            return [doc],0,"single_record_json"
     records=[];skipped=0
     for line in raw.splitlines():
         line=line.strip()
@@ -734,7 +813,7 @@ def iter_jsonl_records(path, skipped_counter):
     skipped_counter is a one item list incremented for malformed lines, so
     callers keep an exact skipped count while streaming large transcripts.
     """
-    with Path(path).open("r", encoding="utf-8", errors="replace") as handle:
+    with Path(path).open("r", encoding="utf-8-sig", errors="replace") as handle:
         for line in handle:
             line = line.strip()
             if not line:
@@ -761,18 +840,19 @@ def validate_user_token_counts(config):
     for key in allowed:
         if key in config and config[key] is not None:
             value = config[key]
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise ValueError(key + " must be a number")
-            if value < 0 or int(value) != value:
+            count = _valid_count(value)
+            if count is None:
                 raise ValueError(key + " must be a non negative whole number")
-            out[key] = int(value)
+            out[key] = count
     if not out:
         raise ValueError("user token counts need at least one token count")
     if "rebilled_tokens" in out and "total_tokens" in out and out["rebilled_tokens"] > out["total_tokens"]:
         raise ValueError("rebilled_tokens must not exceed total_tokens")
     for key in ("source", "date", "tokenizer"):
         if config.get(key):
-            out[key] = str(config[key])[:200]
+            if not isinstance(config[key], str):
+                raise ValueError(key + " must be a string")
+            out[key] = config[key][:200]
     return out
 
 
@@ -794,6 +874,10 @@ def run_user_tokenizer(command, path, timeout_seconds=10):
             raise ValueError("invalid tokenizer command: " + str(exc))
     if not argv:
         raise ValueError("tokenizer command must not be empty")
+    if (isinstance(timeout_seconds, bool)
+            or not isinstance(timeout_seconds, (int, float))
+            or not math.isfinite(timeout_seconds) or timeout_seconds <= 0):
+        raise ValueError("tokenizer timeout must be a positive number of seconds")
     try:
         completed = subprocess.run(
             argv + [str(path)], capture_output=True, text=True,
@@ -1135,7 +1219,7 @@ def render_compare_human(comparison):
         pct = "n/a" if item["delta_percent"] is None else "%+.1f%%" % item["delta_percent"]
         return "  %s: %d to %d (%+d, %s)%s" % (label, item["before"], item["after"], item["delta"], pct, suffix)
     verdict = comparison.get("verdict") or {}
-    lines = ["RebillGraph compare: %s to %s" % (comparison["before_source"], comparison["after_source"]),
+    lines = ["RebillGraph compare: %s to %s" % (_safe_display(comparison["before_source"]), _safe_display(comparison["after_source"])),
              comparison["label"],
              "Verdict: %s. %s" % (verdict.get("status", "inconclusive"), "; ".join(verdict.get("reasons", []))),
              "",
@@ -1167,10 +1251,22 @@ def profile_transcript(path,options=None):
     """Profile a JSONL transcript file and return a JSON ready dict."""
     file_path = Path(path)
     options=options or {}
-    near_threshold=float(options.get("near_threshold",0.85))
-    if not 0 < near_threshold <= 1: raise ValueError("near_threshold must be above 0 and at most 1")
-    tool_keep=float(options.get("tool_digest_keep_ratio",0.2))
-    prefix_discount=float(options.get("prefix_cache_discount",0.9))
+    def ratio_option(name, default, allow_zero):
+        value = options.get(name, default)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(name + " must be a number")
+        value = float(value)
+        low_ok = value >= 0 if allow_zero else value > 0
+        if not math.isfinite(value) or not low_ok or value > 1:
+            raise ValueError(name + " must be %s and at most 1"
+                             % ("at least 0" if allow_zero else "above 0"))
+        return value
+    near_threshold=ratio_option("near_threshold",0.85,False)
+    tool_keep=ratio_option("tool_digest_keep_ratio",0.2,True)
+    prefix_discount=ratio_option("prefix_cache_discount",0.9,True)
+    near_limit = options.get("near_limit", 10)
+    if isinstance(near_limit, bool) or not isinstance(near_limit, int) or near_limit < 0:
+        raise ValueError("near_limit must be a non negative whole number")
     price_config=validate_price_config(options["price_config"]) if options.get("price_config") else None
     deduped_chunks=0
     stream_previous={}
@@ -1196,7 +1292,29 @@ def profile_transcript(path,options=None):
         raise ValueError("harness must be one of: " + ", ".join(HARNESSES))
 
     skipped_counter = [0]
-    if file_path.suffix.lower() == ".jsonl":
+    stream_jsonl = file_path.suffix.lower() == ".jsonl"
+    if stream_jsonl:
+        # A pretty printed JSON document saved with a .jsonl suffix has
+        # a first line that is not a complete record. Fall back to the
+        # whole document loader for that shape only, so ordinary JSONL
+        # still streams and large transcripts keep the fast path.
+        try:
+            with file_path.open("r", encoding="utf-8-sig", errors="replace") as handle:
+                first = ""
+                for line in handle:
+                    if line.strip():
+                        first = line.strip()
+                        break
+            if first.startswith("["):
+                stream_jsonl = False
+            elif first.startswith("{"):
+                try:
+                    json.loads(first)
+                except json.JSONDecodeError:
+                    stream_jsonl = False
+        except OSError:
+            pass
+    if stream_jsonl:
         records = iter_jsonl_records(file_path, skipped_counter)
         input_format = "jsonl"
     else:
@@ -1228,10 +1346,12 @@ def profile_transcript(path,options=None):
              if isinstance(raw_usage, dict) and raw_usage.keys() <= _USAGE_FLAT_KEYS:
                 # Already flat counters: reflattening would only drop
                 # non numeric values and convert to int, in flat order.
-                clean_usage = {key: int(raw_usage[key]) for key in _USAGE_FLAT_ORDER
-                               if key in raw_usage
-                               and isinstance(raw_usage[key], (int, float))
-                               and not isinstance(raw_usage[key], bool)}
+                clean_usage = {}
+                for key in _USAGE_FLAT_ORDER:
+                    if key in raw_usage:
+                        count = _valid_count(raw_usage[key])
+                        if count is not None:
+                            clean_usage[key] = count
              elif isinstance(raw_usage, dict):
                 clean_usage = _reported_usage({"usage": raw_usage})
              else:
@@ -1273,11 +1393,14 @@ def profile_transcript(path,options=None):
                         "first_turn": turns,
                         "turns": [turns],
                         "occurrences": 1,
-                        "preview": redact_text(segment)[:160],
+                        "after_compaction": 1 if compaction_turns and turns > compaction_turns[0] else 0,
+                        "preview": _safe_display(redact_text(segment))[:160],
                         "normalized": normalized_segment,
                     }
                 else:
                     entry["occurrences"] += 1
+                    if compaction_turns and turns > compaction_turns[0]:
+                        entry["after_compaction"] += 1
                     if len(entry["turns"]) < 50:
                         entry["turns"].append(turns)
 
@@ -1326,7 +1449,7 @@ def profile_transcript(path,options=None):
             "share_of_estimated_tokens": round(category_tokens[category] / total_tokens, 4) if total_tokens else 0,
         }
 
-    near_groups=near_duplicate_groups(segments,near_threshold,int(options.get("near_limit",10)))
+    near_groups=near_duplicate_groups(segments,near_threshold,near_limit)
     tool_rebilled=sum(x["rebilled_estimated_tokens"] for x in repeated if x["category"]=="tool_output")
     prefix_rebilled=sum(x["rebilled_estimated_tokens"] for x in repeated if x["category"]=="system_prefix")
     counterfactual={
@@ -1342,8 +1465,12 @@ def profile_transcript(path,options=None):
     if compaction_turns:
         first_compaction=min(compaction_turns)
         for entry in segments.values():
-            if entry["first_turn"]<first_compaction and any(t>first_compaction for t in entry["turns"]):
-                after=sum(1 for t in entry["turns"] if t>first_compaction)
+            # after_compaction is counted exactly while profiling. The
+            # turns list is capped at 50 for display, so deriving the
+            # reread count from it misses repeats after compaction when
+            # a segment already repeated 50 times before compaction.
+            after=entry.get("after_compaction",0)
+            if entry["first_turn"]<first_compaction and after:
                 reread.append({"hash":entry["hash"],"category":entry["category"],
                   "first_turn":entry["first_turn"],"occurrences_after_compaction":after,
                   "estimated_tokens":entry["estimated_tokens"]*after,"preview":entry["preview"]})
@@ -1357,7 +1484,7 @@ def profile_transcript(path,options=None):
     if options.get("tokenizer_command"):
         external_tokenizer=run_user_tokenizer(
             options["tokenizer_command"], file_path,
-            timeout_seconds=float(options.get("tokenizer_timeout_seconds", 10)))
+            timeout_seconds=options.get("tokenizer_timeout_seconds", 10))
         external_tokenizer["delta_vs_estimate"]=external_tokenizer["total_tokens"]-total_tokens
         external_tokenizer["ratio_to_estimate"]=round(external_tokenizer["total_tokens"]/total_tokens,4) if total_tokens else None
     billing=aggregate_billing(usage_events, reported_turns, turns)
@@ -1567,7 +1694,7 @@ def doctor_transcript(path, options=None):
 
 
 def render_doctor_human(result):
-    lines = ["RebillGraph doctor: " + result["source"],
+    lines = ["RebillGraph doctor: " + _safe_display(result["source"]),
              "Verdict: " + result["verdict"], result["label"], ""]
     for check in result["checks"]:
         lines.append("[%s] %s: %s" % (check["status"].upper(), check["title"], check["detail"]))
@@ -1581,7 +1708,7 @@ def render_doctor_human(result):
 def render_human(report):
     """Render a plain text report from a profile dict."""
     lines = []
-    lines.append("RebillGraph alpha profile: " + report["source"])
+    lines.append("RebillGraph alpha profile: " + _safe_display(report["source"]))
     lines.append("Turns: %d  Skipped lines: %d  Unique segments: %d" % (
         report["turns"], report["skipped_lines"], report["unique_segments"]))
     lines.append("Total estimated tokens: %d (%s)" % (report["total_estimated_tokens"], report["token_method"]))
@@ -1717,7 +1844,7 @@ def render_human(report):
 
 def render_flame(report):
     """Render a text flame tree by category and top repeated segment."""
-    lines=["RebillGraph flame tree: "+report["source"],
+    lines=["RebillGraph flame tree: "+_safe_display(report["source"]),
            "total %d estimated tokens" % report["total_estimated_tokens"]]
     total=max(1,report["total_estimated_tokens"])
     for category,values in report["categories"].items():
@@ -1733,6 +1860,14 @@ def render_flame(report):
 
 def check_budget(report,max_rebilled_share=None,max_total_tokens=None):
     """Return pass, failures and measured values for CI budget checks."""
+    if max_rebilled_share is not None:
+        if (isinstance(max_rebilled_share, bool)
+                or not isinstance(max_rebilled_share, (int, float))
+                or not math.isfinite(max_rebilled_share)
+                or not 0 <= max_rebilled_share <= 1):
+            raise ValueError("max_rebilled_share must be between 0 and 1")
+    if max_total_tokens is not None and _valid_count(max_total_tokens) is None:
+        raise ValueError("max_total_tokens must be a non negative whole number")
     failures=[]
     share=report["rebilled"]["share_of_estimated_tokens"]
     total=report["total_estimated_tokens"]
@@ -1781,7 +1916,8 @@ def render_html(report):
 body{font-family:system-ui,sans-serif;line-height:1.55;margin:0;color:#17202a;background:#fff}
 main{max-width:58rem;margin:auto;padding:1.5rem}table{border-collapse:collapse;width:100%%}
 th,td{border:1px solid #68707a;padding:.5rem;text-align:left}caption{text-align:left;font-weight:700;padding:.5rem 0}
-.skip{position:absolute;left:-9999px}.skip:focus{position:static}.card{border:1px solid #68707a;border-radius:.5rem;padding:1rem}
+.skip{position:absolute;left:-9999px}.skip:focus{position:static;outline:3px solid currentColor;outline-offset:2px}.card{border:1px solid #68707a;border-radius:.5rem;padding:1rem}
+main{overflow-wrap:anywhere}th,td{overflow-wrap:anywhere}
 @media (prefers-color-scheme:dark){body{color:#f2f4f7;background:#14181d}.card,th,td{border-color:#9aa4b1}}
 </style>
 </head>
@@ -1840,7 +1976,7 @@ def render_sarif(report,budget):
 
 
 def _annotation_escape(value,property_value=False):
-    text=str(value).replace("%","%25").replace("\r","%0D").replace("\n","%0A")
+    text=_safe_display(value).replace("%","%25").replace("\r","%0D").replace("\n","%0A")
     if property_value: text=text.replace(":","%3A").replace(",","%2C")
     return text
 

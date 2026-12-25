@@ -1,6 +1,7 @@
 """Command line interface for RebillGraph. Command name: rebill."""
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -44,12 +45,28 @@ Local only. No network. No telemetry.
 
 
 def main(argv=None):
+    try:
+        return _main(argv)
+    except BrokenPipeError:
+        # A downstream reader closed the pipe, for example head. Exit
+        # quietly instead of printing a traceback.
+        try:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(devnull, sys.stdout.fileno())
+        except OSError:
+            pass
+        return 1
+
+
+def _main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("help", "-h", "--help", "h"):
         sys.stdout.write(HELP)
         return 0
     command = args[0]
     if command in ("version", "--version", "-V"):
+        if len(args) > 1:
+            sys.stderr.write("version takes no arguments.\n");return 2
         sys.stdout.write("RebillGraph " + __version__ + " alpha\n")
         return 0
     if command == "profile":
@@ -78,7 +95,7 @@ def main(argv=None):
                     elif key=="harness": options["harness"]=value
                     elif key=="tokenizer-command": options["tokenizer_command"]=value
                     elif key=="suppress":
-                        try: options["suppression_config"]=json.loads(Path(value).read_text(encoding="utf-8"))
+                        try: options["suppression_config"]=json.loads(Path(value).read_text(encoding="utf-8-sig"))
                         except Exception as exc:
                             sys.stderr.write("Invalid suppression config: "+str(exc)+"\n");return 2
                     else:
@@ -86,12 +103,12 @@ def main(argv=None):
                 except ValueError:
                     sys.stderr.write("Invalid profile option value: "+extra+"\n");return 2
             else:
-                try: options["price_config"]=json.loads(Path(extra).read_text(encoding="utf-8"))
+                try: options["price_config"]=json.loads(Path(extra).read_text(encoding="utf-8-sig"))
                 except Exception as exc:
                     sys.stderr.write("Invalid price config: "+str(exc)+"\n");return 2
         if user_counts: options["user_token_counts"]=user_counts
         try: report = profile_transcript(path,options)
-        except ValueError as exc:
+        except (OSError,ValueError) as exc:
             sys.stderr.write(str(exc)+"\n");return 2
         if output_format == "json":
             sys.stdout.write(json.dumps(report, indent=2) + "\n")
@@ -103,7 +120,7 @@ def main(argv=None):
             sys.stdout.write(render_human(report))
         return 0
     if command == "schema":
-        if len(args) < 2:
+        if len(args) != 2:
             sys.stderr.write("Usage: rebill schema profile, compare or doctor\n");return 2
         try:
             schema = get_schema(args[1].lower())
@@ -112,7 +129,7 @@ def main(argv=None):
         sys.stdout.write(json.dumps(schema, indent=2) + "\n")
         return 0
     if command == "doctor":
-        if len(args) < 2:
+        if len(args) < 2 or len(args) > 3:
             sys.stderr.write("Usage: rebill doctor <transcript> [json]\n");return 2
         path = Path(args[1])
         if not path.is_file():
@@ -130,7 +147,7 @@ def main(argv=None):
             sys.stdout.write(render_doctor_human(result))
         return 0 if result["verdict"] != "not_ready" else 1
     if command == "export":
-        if len(args) < 3:
+        if len(args) != 3:
             sys.stderr.write("Usage: rebill export <transcript> <report.html>\n");return 2
         source=Path(args[1]);output=Path(args[2])
         if not source.is_file():
@@ -158,7 +175,7 @@ def main(argv=None):
             if extra.lower() in ("human","json"): output_format=extra.lower()
             elif extra.startswith("harness="): profile_options["harness"]=extra.split("=",1)[1]
             elif extra.startswith("suppress="):
-                try: profile_options["suppression_config"]=json.loads(Path(extra.split("=",1)[1]).read_text(encoding="utf-8"))
+                try: profile_options["suppression_config"]=json.loads(Path(extra.split("=",1)[1]).read_text(encoding="utf-8-sig"))
                 except Exception as exc:
                     sys.stderr.write("Invalid suppression config: "+str(exc)+"\n");return 2
             else:
@@ -186,9 +203,9 @@ def main(argv=None):
                 if key=="max-rebilled-share": limits["max_rebilled_share"]=float(value)
                 elif key=="max-total-tokens": limits["max_total_tokens"]=int(value)
                 elif key=="format":
-                    if value not in ("json","sarif","annotations"):
+                    if value.lower() not in ("json","sarif","annotations"):
                         sys.stderr.write("Unknown check format: "+value+"\n");return 2
-                    output_format=value
+                    output_format=value.lower()
                 else: sys.stderr.write("Unknown budget option: "+key+"\n");return 2
             except ValueError:
                 sys.stderr.write("Invalid budget value: "+item+"\n");return 2
@@ -197,7 +214,7 @@ def main(argv=None):
         if "max_total_tokens" in limits and limits["max_total_tokens"] < 0:
             sys.stderr.write("max-total-tokens must not be negative.\n");return 2
         try: report=profile_transcript(path)
-        except ValueError as exc:
+        except (OSError,ValueError) as exc:
             sys.stderr.write(str(exc)+"\n");return 2
         result=check_budget(report,**limits)
         if output_format=="sarif":
@@ -208,6 +225,8 @@ def main(argv=None):
             sys.stdout.write(json.dumps(result,indent=2)+"\n")
         return 0 if result["passed"] else 1
     if command == "suppress-hash":
+        if len(args) > 1:
+            sys.stderr.write("suppress-hash takes no arguments. Pipe one segment on stdin.\n");return 2
         text = sys.stdin.read().strip()
         if not text:
             sys.stderr.write("Pipe one segment on stdin. Only its hash is printed.\n");return 2
@@ -215,20 +234,20 @@ def main(argv=None):
                                      "suppressed_recommendations": []}, indent=2) + "\n")
         return 0
     if command == "redact":
-        if len(args) < 2:
+        if len(args) != 2:
             sys.stderr.write("Missing file path. Run: rebill help\n")
             return 2
         path = Path(args[1])
         if not path.is_file():
             sys.stderr.write("File not found: " + str(path) + "\n")
             return 2
-        try: text=path.read_text(encoding="utf-8", errors="replace")
+        try: text=path.read_text(encoding="utf-8-sig", errors="replace")
         except OSError as exc:
             sys.stderr.write("Could not read file: "+str(exc)+"\n");return 2
         sys.stdout.write(redact_text(text))
         return 0
     if command == "discover":
-        if len(args) < 2:
+        if len(args) < 2 or len(args) > 3:
             sys.stderr.write("Usage: rebill discover <directory> [json]\n");return 2
         output_format = args[2].lower() if len(args) >= 3 else "human"
         if output_format not in ("human", "json"):

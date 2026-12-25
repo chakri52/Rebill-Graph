@@ -1,4 +1,18 @@
 # Changelog
+
+## Unreleased
+
+* Audit fixes: wider secret redaction including prefixed key names and
+  provider token shapes, terminal control characters stripped from
+  previews, exact compaction reread counts beyond the display turn cap,
+  UTF 8 byte order mark and pretty printed single record JSON support,
+  invalid reported usage counters dropped, price and option validation,
+  attribution ranking before truncation, discovery truncation accuracy,
+  CLI extra argument and broken pipe handling, GitHub Action inputs
+  passed through the environment instead of shell interpolation, least
+  privilege workflow permissions, HTML long word wrapping, accessible
+  SVG descriptions and corrected schema links.
+
 ## 0.9.0 alpha, 25 Dec 2026
 
 * Attribution analysis: file, skill and MCP overhead signals, duplicate

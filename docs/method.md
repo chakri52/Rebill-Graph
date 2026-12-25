@@ -18,7 +18,10 @@ Tool digest scenario assumes repeated tool output can be replaced by a digest ke
 
 ## Compaction reread
 
-Segments first seen before the first compaction marker and repeated after it are reported as a reread signal with estimated tokens. This can indicate context that compaction failed to preserve, or normal repeated instructions. Inspect before judging.
+Segments first seen before the first compaction marker and repeated after it
+are reported as a reread signal with estimated tokens. Occurrences after
+compaction are counted exactly, even when a segment repeated many times
+before compaction. This can indicate context that compaction failed to preserve, or normal repeated instructions. Inspect before judging.
 
 ## Budget check
 

@@ -65,7 +65,9 @@ def discover_transcripts(directory, max_depth=3, limit=200):
     root = Path(directory)
     if not root.is_dir():
         raise ValueError("discovery directory not found: %s" % (directory,))
-    if max_depth < 0 or limit < 1:
+    if (isinstance(max_depth, bool) or not isinstance(max_depth, int)
+            or isinstance(limit, bool) or not isinstance(limit, int)
+            or max_depth < 0 or limit < 1):
         raise ValueError("max_depth must be at least 0 and limit at least 1")
     found = []
     root_resolved = root.resolve()
@@ -74,7 +76,7 @@ def discover_transcripts(directory, max_depth=3, limit=200):
         depth = len(current_path.resolve().relative_to(root_resolved).parts) if current_path.resolve() != root_resolved else 0
         if depth >= max_depth:
             dirnames[:] = []
-        dirnames[:] = [d for d in dirnames if not (current_path / d).is_symlink()]
+        dirnames[:] = sorted(d for d in dirnames if not (current_path / d).is_symlink())
         for filename in sorted(filenames):
             path = current_path / filename
             if path.suffix.lower() not in TRANSCRIPT_SUFFIXES or path.is_symlink():
@@ -83,19 +85,22 @@ def discover_transcripts(directory, max_depth=3, limit=200):
                 size = path.stat().st_size
             except OSError:
                 continue
-            found.append({
-                "path": str(path),
-                "name": filename,
-                "suffix": path.suffix.lower(),
-                "bytes": size,
-            })
             if len(found) >= limit:
+                # One more candidate exists beyond the limit, so the
+                # result really is truncated. Reaching the limit on
+                # the final candidate is not truncation.
                 return {
                     "directory": str(root),
                     "candidates": found,
                     "truncated": True,
                     "privacy": "metadata only, content not read, directory explicitly named by the user",
                 }
+            found.append({
+                "path": str(path),
+                "name": filename,
+                "suffix": path.suffix.lower(),
+                "bytes": size,
+            })
     return {
         "directory": str(root),
         "candidates": found,
