@@ -1,6 +1,6 @@
 # RebillGraph
 
-> See what your coding agent keeps paying to reread. RebillGraph is a free, local first profiler that maps repeated context, tool output rebilling, system prefix repetition, near duplicate segments and compaction markers in coding agent transcripts, without uploading prompts or code.
+> See what your coding agent keeps paying to reread. RebillGraph is a free, local first coding agent context profiler that maps repeated context, tool output rebilling, system prefix repetition, near duplicate segments and compaction markers in coding agent transcripts, without uploading prompts or code.
 
 Status: alpha version 0.9.0. No savings guarantee. Repeated context is evidence to inspect, not automatic proof of waste. Token counts are estimates unless the transcript carries reported usage, or the user supplies separate counts.
 
@@ -24,10 +24,13 @@ GitHub install only. No PyPI package is announced.
 ## Documentation
 
 - [Documentation index](docs/README.md): task based guide to install, formats, method, integrations, privacy and limits.
+- [Claude Code token usage](docs/claude-code-token-usage.md): repeated file reads, tool output, prompt cache counters and compaction reread.
+- [Codex token usage](docs/codex-token-usage.md): cached input, function call output and repeated context.
+- [Cursor context usage](docs/cursor-context-usage.md): rules, selected files and terminal output repetition.
 
 - [README](README.md): installation, quickstart, commands, example output and limitations.
 - [Frequently asked questions](docs/faq.md): who it is for, cost, privacy, accuracy and limits.
-- [Comparison](docs/comparison.md): how this differs from usage dashboards, generic tracing and manual search. No head to head benchmark is claimed yet.
+- [Comparison](docs/comparison.md): honest comparison with usage dashboards, live monitors, archives and manual search, including a pinned synthetic run and limits.
 - [Method](docs/method.md): normalisation, segmentation, near duplicates, counterfactuals and interpretation.
 - [Input formats](docs/input-format.md): supported transcript shapes.
 - [Integrations](docs/integrations.md): library API, pre-commit, GitHub Actions, JSON schemas and local tokenizer command.
@@ -48,7 +51,7 @@ GitHub install only. No PyPI package is announced.
 
 ## Limitations
 
-- Alpha software. No PyPI package has been published yet.
+- Alpha software. GitHub install only, no PyPI package.
 - Near duplicate grouping is lexical, not semantic understanding.
 - Counterfactuals are scenario estimates, not measured savings.
 - A user supplied tokenizer command runs locally only when explicitly requested and is outside RebillGraph control.

@@ -103,3 +103,55 @@ from a user supplied config with price, currency, source and date.
 See [comparison.md](comparison.md) for an honest approach comparison,
 including where usage and cost dashboards are stronger and where segment
 level rebill evidence is the difference.
+
+## Why does my coding agent keep rereading the same files?
+
+A coding agent may reread a file because the earlier content left the active
+context, a tool result was summarised, compaction removed detail, or the agent
+chose to verify current state. Some rereads are necessary. RebillGraph shows
+the exact repeated segment, its turns and its rebilled estimated tokens, so
+you can separate necessary verification from repeated tool output that could
+be digested or fetched on demand. Start with the
+[Claude Code token usage guide](claude-code-token-usage.md) or the
+[Codex token usage guide](codex-token-usage.md).
+
+## How much context do MCP tools add to each agent turn?
+
+Tool schemas, tool descriptions and tool results can all consume context.
+RebillGraph attribution analysis reports MCP overhead signals, skill overhead,
+file attribution and duplicate instructions as heuristic evidence. It does not
+claim an exact provider billed amount for an MCP server. Use a synthetic or
+consented transcript, inspect the largest signals, then compare the same task
+after one change.
+
+## Are repeated system prompts wasted tokens?
+
+Not automatically. System prompts and safety instructions may repeat by design
+and may be served through prompt caching. RebillGraph reports system prefix
+repetition and reported cache counters separately. Treat a repeat as a prompt
+to inspect duplication across system, repository and skill instructions, not
+as permission to remove safety rules for token savings alone.
+
+## What is context compaction cost in a coding agent?
+
+Context compaction replaces older history with a summary or a smaller active
+context. The cost is not only the summary tokens. Useful files, instructions
+or tool evidence may be read again after compaction, and missing detail can
+cause extra turns. RebillGraph marks compaction turns and reports segments
+repeated after compaction as a reread signal. It does not prove that compaction
+helped or harmed task quality.
+
+## How can I profile LLM token usage locally without uploading prompts?
+
+Install RebillGraph from GitHub, run `rebill doctor` on a transcript file you
+choose, then run `rebill profile` on the same file. The core makes no network
+calls, sends no telemetry and keeps no transcript archive. Review redacted
+previews before sharing any report.
+
+## What is context rebilling in coding agents?
+
+Context rebilling is the repeated sending of earlier context in later agent
+turns, such as system instructions, repository rules, file reads, test logs
+and summaries. Prompt caching may change the price of some repeated input, but
+the repeated segment still occupies context. RebillGraph maps exact and near
+duplicate segments so the repeat can be inspected.

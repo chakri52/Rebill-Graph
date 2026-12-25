@@ -21,7 +21,10 @@ of date or savings.
 * Better estimate accuracy guidance using user supplied tokenizer counts.
 * Controlled before and after examples with published method, so scenario
   estimates can be checked against measured outcomes.
-* Package publication and stable JSON output contract for 1.0.
+* Stable JSON output contract for 1.0, with GitHub install as the distribution route.
+* Optional dated pricing packs that users can inspect and override, without a hidden pricing database.
+* Multi session profile mode with session scoped deduplication, still local and without a transcript archive by default.
+* A local watch mode only if it can stay read only, private and clearly separate from live production tracing.
 * Community adapters and recommendation packs through reviewed
   contributions.
 

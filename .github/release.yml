@@ -1,0 +1,24 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: Coding agent context profiler changes
+      labels:
+        - enhancement
+        - feature
+    - title: Transcript adapters and integrations
+      labels:
+        - adapter
+        - integration
+    - title: Privacy, security and correctness
+      labels:
+        - security
+        - privacy
+        - bug
+    - title: Documentation and examples
+      labels:
+        - documentation
+    - title: Other changes
+      labels:
+        - "*"

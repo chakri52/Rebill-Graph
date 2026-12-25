@@ -8,7 +8,7 @@ use. Unfavourable and missing results are reported, not hidden.
 
 Pinned competitor versions researched 25 Dec 2026:
 ccusage 20.1.4, ctx-profiler 0.2.0, Decant 0.20.0,
-Agent Session Inspector commit 10c3841, agent-top 0.34.0.
+Agent Session Inspector 0.1.15, agent-top 0.34.0.
 """
 
 import json
@@ -26,7 +26,7 @@ COMPETITORS = [
      "note": "Closest direct competitor: bucket attribution and compaction simulation."},
     {"name": "Decant", "command": "decant", "pinned": "0.20.0",
      "note": "Archive analytics. Stores a transcript copy, so isolate HOME and database path."},
-    {"name": "Agent Session Inspector", "command": "agent-session-inspector", "pinned": "commit 10c3841",
+    {"name": "Agent Session Inspector", "command": "agent-session-inspector", "pinned": "0.1.15",
      "note": "Session inspector with resent tool token estimates. Prefer terminal JSON."},
     {"name": "agent-top", "command": "agent-top", "pinned": "0.34.0",
      "note": "Live monitor. Prefer report JSON mode with update check disabled."},

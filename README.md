@@ -2,7 +2,7 @@
 
 **See what your coding agent keeps paying to reread.**
 
-RebillGraph is a free, local first coding agent token usage profiler for Claude Code, Codex, Cursor and generic JSONL transcripts. It maps repeated context, tool output rebilling, system prefix repetition, near duplicate segments, prompt cache evidence and compaction markers, so you can see where your context window and token budget actually go, without uploading prompts or code.
+RebillGraph is a free, local first coding agent context profiler for Claude Code, Codex, Cursor and generic JSONL transcripts. Use it to inspect Claude Code token usage, Codex token usage and Cursor context usage at segment level. It maps repeated context, tool output rebilling, system prefix repetition, near duplicate segments, prompt cache evidence and compaction markers, so you can see where your context window and token budget actually go, without uploading prompts or code.
 
 ![Status alpha](https://img.shields.io/badge/status-alpha-orange)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
@@ -54,9 +54,9 @@ Coding agents resend system instructions, repository rules, file content, test l
 * Under clear scenario assumptions, what could tool output digesting or prefix caching change?
 * If you supply your own dated price, what is the estimated cost of total and rebilled tokens?
 
-Core is free forever. No account. No network calls. No telemetry. No prompt upload.
+Core is free forever. No account. No network calls. No telemetry. No prompt upload. See the [honest comparison](https://github.com/chakri52/Rebill-Graph/blob/main/docs/comparison.md) for where usage dashboards, live monitors and archives are stronger.
 
-## Features
+## Coding agent context profiler features
 
 * Generic JSONL, Claude Code style nested message blocks, Codex style response items, Cursor style bubbles, OpenAI messages array JSON, Anthropic messages array JSON and a limited plain text fallback.
 * Tool result blocks, function call output, token count usage records and nested content blocks.
@@ -106,7 +106,7 @@ flowchart LR
 
 Method details are in [docs/method.md](https://github.com/chakri52/Rebill-Graph/blob/main/docs/method.md). Input shapes are in [docs/input-format.md](https://github.com/chakri52/Rebill-Graph/blob/main/docs/input-format.md).
 
-## Installation
+## Install RebillGraph from GitHub
 
 Install from GitHub, the only distribution channel:
 
@@ -213,7 +213,9 @@ Actual run on 25 Dec 2026 against the synthetic example:
 | `rebill version` | Print version |
 | `rebill help` | Print help |
 
-## Documentation
+## RebillGraph documentation
+
+Start with the [documentation index](https://github.com/chakri52/Rebill-Graph/blob/main/docs/README.md), then use the task guides for [Claude Code token usage](https://github.com/chakri52/Rebill-Graph/blob/main/docs/claude-code-token-usage.md), [Codex token usage](https://github.com/chakri52/Rebill-Graph/blob/main/docs/codex-token-usage.md) and [Cursor context usage](https://github.com/chakri52/Rebill-Graph/blob/main/docs/cursor-context-usage.md).
 
 * [Attribution analysis](https://github.com/chakri52/Rebill-Graph/blob/main/docs/analysis.md)
 * [Adapter SDK and discovery](https://github.com/chakri52/Rebill-Graph/blob/main/docs/adapter-sdk.md)

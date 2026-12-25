@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "rebillgraph"
 version = "0.9.0"
-description = "Local profiler that maps coding agent context rebilling, compaction loss and harness waste."
+description = "Local coding agent context profiler for Claude Code, Codex and Cursor token usage, repeated context and compaction."
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "chakri52" }]
-keywords = ["ai-agents", "coding-agents", "context-engineering", "token-usage", "profiler", "cli", "privacy", "open-source"]
+keywords = ["ai-agents", "coding-agents", "claude-code", "codex", "cursor", "context-engineering", "llm-observability", "token-usage", "prompt-caching", "transcript-analysis", "profiler", "cli", "privacy", "local-first", "open-source"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
@@ -34,7 +34,7 @@ Homepage = "https://github.com/chakri52/Rebill-Graph"
 Repository = "https://github.com/chakri52/Rebill-Graph"
 Issues = "https://github.com/chakri52/Rebill-Graph/issues"
 Changelog = "https://github.com/chakri52/Rebill-Graph/blob/main/CHANGELOG.md"
-Documentation = "https://github.com/chakri52/Rebill-Graph/blob/main/docs/faq.md"
+Documentation = "https://github.com/chakri52/Rebill-Graph/blob/main/docs/README.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]

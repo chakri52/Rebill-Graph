@@ -13,6 +13,12 @@ Python 3.10 or newer:
 
 GitHub install only. No PyPI package is announced.
 
+## Profile token usage by coding agent
+
+* [Claude Code token usage](claude-code-token-usage.md): repeated file reads, tool output, prompt cache counters and compaction reread.
+* [Codex token usage](codex-token-usage.md): cached input, reasoning counters, function call output and repeated context.
+* [Cursor context usage](cursor-context-usage.md): rules, selected files, terminal output and summary repetition in Cursor style fixtures.
+
 ## Start here
 
 * [Frequently asked questions](faq.md): what RebillGraph does, privacy, token accuracy, cost limits and supported formats.
